@@ -40,6 +40,11 @@ def main():
     p.add_argument("--clean-q", type=float, default=0.95)
     p.add_argument("--dup-features", default="pixels", choices=["pixels", "emb"])
     p.add_argument("--dup-min-emb", type=float, default=0.0)
+    p.add_argument("--model", default="resnet18", choices=["resnet18", "vgg"],
+                   help="architecture trained for the ground truth")
+    p.add_argument("--gt-name", default="ground_truth.jsonl",
+                   help="results file name inside the results folder; use a new name for "
+                        "ablations (e.g. gt_vgg.jsonl, gt_q98.jsonl) so runs don't mix")
     a = p.parse_args()
 
     from src.data import load_dataset
@@ -49,7 +54,7 @@ def main():
 
     out_dir = Path(a.repo) / "results" / f"{a.encoder}_k{a.k}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / "ground_truth.jsonl"
+    out = out_dir / a.gt_name
     done = set()
     if out.exists():
         for line in out.read_text().splitlines():
@@ -94,11 +99,12 @@ def main():
             stats = None
         else:
             X, y, stats = ctx.training_set(list(combo), "clean")
-        r = train_eval(X, y, tests, epochs=a.epochs, seed=seed, verbose=False)
+        r = train_eval(X, y, tests, epochs=a.epochs, seed=seed, verbose=False, model=a.model)
         rec = {"combo": list(combo), "arm": arm, "seed": seed, "n_train": int(len(y)),
                "acc_cifar10": r["acc"]["cifar10_test"],
                "acc_cifar101": r["acc"].get("cifar101"),
-               "seconds": round(time.perf_counter() - t, 1), "cleaning": stats}
+               "seconds": round(time.perf_counter() - t, 1), "cleaning": stats,
+               "model": a.model, "clean_q": a.clean_q if arm == "clean" else None}
         with open(out, "a") as f:
             f.write(json.dumps(rec) + "\n")
         print(f"[{n_run}/{len(todo)}] {'+'.join(combo):40s} {arm:5s} seed {seed}  "

@@ -49,3 +49,25 @@ class ResNet18(nn.Module):
         out = self.layer4(self.layer3(self.layer2(self.layer1(out))))
         out = F.adaptive_avg_pool2d(out, 1).flatten(1)
         return self.fc(out)
+
+
+class SmallVGG(nn.Module):
+    """A plain VGG-style CNN (no residual connections): a second architecture
+    family for checking that conclusions don't depend on ResNet-18."""
+
+    def __init__(self, num_classes=10):
+        super().__init__()
+        def block(i, o):
+            return nn.Sequential(nn.Conv2d(i, o, 3, 1, 1, bias=False), nn.BatchNorm2d(o),
+                                 nn.ReLU(inplace=True), nn.Conv2d(o, o, 3, 1, 1, bias=False),
+                                 nn.BatchNorm2d(o), nn.ReLU(inplace=True), nn.MaxPool2d(2))
+        self.features = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), block(256, 512))
+        self.fc = nn.Linear(512, num_classes)
+
+    def forward(self, x):
+        out = self.features(x)
+        out = F.adaptive_avg_pool2d(out, 1).flatten(1)
+        return self.fc(out)
+
+
+MODELS = {"resnet18": ResNet18, "vgg": SmallVGG}

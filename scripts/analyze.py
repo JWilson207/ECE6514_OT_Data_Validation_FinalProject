@@ -52,10 +52,21 @@ def main():
     p.add_argument("--k", type=int, default=3)
     p.add_argument("--encoder", default="dinov2_vits14")
     p.add_argument("--metric", default="acc_cifar10", choices=["acc_cifar10", "acc_cifar101"])
+    p.add_argument("--table", action="store_true",
+                   help="also print every combination: OT score, unique images, accuracy raw/clean")
     p.add_argument("--ground-truth", default=None,
                    help="ground_truth.jsonl from another run (e.g. the DINOv2 results) to grade "
                         "this encoder's selections; only its raw arm is used, because the "
                         "clean arm depends on the encoder that did the cleaning")
+    p.add_argument("--gt-name", default=None,
+                   help="results file inside this results folder to grade against, both arms "
+                        "(e.g. gt_vgg.jsonl for the second architecture, gt_q98.jsonl for the "
+                        "stricter cleaning threshold)")
+    p.add_argument("--beta", nargs="+", type=float, default=None,
+                   help="overlap-penalized score: score + beta * detected redundancy, where "
+                        "detected redundancy = 1 - unique images / total images (from the "
+                        "fingerprint groups, no ground truth). Reports rank agreement and the "
+                        "top pick for each beta")
     a = p.parse_args()
 
     from scipy.stats import kendalltau, spearmanr
@@ -72,7 +83,9 @@ def main():
                     scores_plain[r["combo"]] = float(r["score_no_dedupe"])
 
     runs = defaultdict(list)
-    gt = Path(a.ground_truth) if a.ground_truth else d / "ground_truth.jsonl"
+    gt = (Path(a.ground_truth) if a.ground_truth
+          else d / (a.gt_name or "ground_truth.jsonl"))
+    print(f"ground truth file: {gt}")
     if a.ground_truth:
         print(f"ground truth from {gt} (raw arm only)")
     if gt.exists():
@@ -122,6 +135,16 @@ def main():
         summary["spearman_unique_images"] = rho_n
         print(f"  unique images (after merging duplicates) vs accuracy: Spearman {rho_n:+.3f}"
               "  (positive = more distinct data helps)")
+        clean_acc = {c: v for (c, arm), v in acc.items() if arm == "clean"}
+        common_c = [c for c in scores if c in clean_acc]
+        if len(common_c) >= 3:
+            xc = [scores[c] for c in common_c]
+            yc = [clean_acc[c] for c in common_c]
+            rho_c = spearmanr(xc, yc).statistic
+            lo_c, hi_c = spearman_ci(xc, yc)
+            summary.update(spearman_clean=rho_c, spearman_clean_ci=[lo_c, hi_c])
+            print(f"  vs accuracy AFTER cleaning (select -> clean -> train): Spearman {rho_c:+.3f}"
+                  f"  (95% CI {lo_c:+.3f} to {hi_c:+.3f})")
         print(f"  training noise (mean sd across seeds): {seed_sd:.4f}")
 
     best_true = max(raw, key=raw.get) if raw else None
@@ -171,8 +194,44 @@ def main():
           "accuracy - pick's; rank 1 = truly best;\nredund = share of the pick's images that "
           "are copies (truth); harm = share of picked datasets that are noisy or out-of-domain")
 
-    (d / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
-    print(f"\nsaved {d / 'summary.json'}")
+    if a.table and scores:
+        clean = {c: v for (c, arm), v in acc.items() if arm == "clean"}
+        print(f"\nall combinations, best OT score first:\n{'OT rank':>7s} {'combination':34s} "
+              f"{'score':>9s} {'unique':>7s} {'acc raw':>8s} {'sd':>6s} {'acc clean':>9s} "
+              f"{'true rank':>9s}")
+        for n_ot, c in enumerate(sorted(scores, key=scores.get), 1):
+            tr = ranked.index(c) + 1 if c in ranked else float("nan")
+            print(f"{n_ot:7d} {c:34s} {scores[c]:9.4f} {n_unique.get(c, 0):7d} "
+                  f"{raw.get(c, float('nan')):8.4f} {sd.get((c, 'raw'), float('nan')):6.4f} "
+                  f"{clean.get(c, float('nan')):9.4f} {tr:9.0f}")
+
+    if a.beta and scores and raw:
+        size = {r["id"]: int(r["size"]) for r in load_manifest(a.repo)}
+        clean = {c: v for (c, arm), v in acc.items() if arm == "clean"}
+        red = {c: 1 - n_unique[c] / sum(size[x] for x in c.split("+")) for c in scores}
+        print("\noverlap-penalized score = score + beta x detected redundancy")
+        print(f"{'beta':>6s} {'Spearman raw':>13s} {'after clean':>12s}  {'top pick':34s} "
+              f"{'acc raw':>8s} {'regret':>7s}")
+        summary["beta"] = []
+        for b in a.beta:
+            adj = {c: scores[c] + b * red[c] for c in scores}
+            cr = [c for c in adj if c in raw]
+            cc = [c for c in adj if c in clean]
+            rr = spearmanr([adj[c] for c in cr], [raw[c] for c in cr]).statistic
+            rc = (spearmanr([adj[c] for c in cc], [clean[c] for c in cc]).statistic
+                  if len(cc) >= 3 else float("nan"))
+            top = min(adj, key=adj.get)
+            ta = raw.get(top, float("nan"))
+            print(f"{b:6g} {rr:+13.3f} {rc:+12.3f}  {top:34s} {ta:8.4f} "
+                  f"{raw[best_true] - ta if best_true else float('nan'):7.4f}")
+            summary["beta"].append({"beta": b, "spearman_raw": rr, "spearman_clean": rc,
+                                    "top": top, "top_acc": ta})
+        print("choose beta on one repository (the starter) and keep it fixed for the other "
+              "(the full study); picking it on the same data it is graded on overstates it")
+
+    name = "summary.json" if not a.gt_name else f"summary_{Path(a.gt_name).stem}.json"
+    (d / name).write_text(json.dumps(summary, indent=2, default=float))
+    print(f"\nsaved {d / name}")
 
 
 if __name__ == "__main__":

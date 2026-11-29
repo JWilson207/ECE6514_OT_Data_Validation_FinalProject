@@ -1,0 +1,11 @@
+{
+  "frozen_on": "2026-11-29",
+  "chosen_on": "repos/starter (R1)",
+  "rule": "beta with the best after-cleaning Spearman on the starter; ties broken by before-cleaning Spearman, then the middle of the flat range",
+  "beta": 2,
+  "encoder": "dinov2_vits14",
+  "dup_threshold": 0.98,
+  "clean_q": 0.95,
+  "main_metric": "Spearman between OT score and accuracy after cleaning (acc_cifar10)",
+  "starter_result": {"beta_0": -0.898, "beta_2": -0.907}
+}
