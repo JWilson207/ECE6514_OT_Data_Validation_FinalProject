@@ -818,11 +818,12 @@ same values as `run_selection.py`), and:
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--model` | `resnet18` | architecture trained (`resnet18` or `vgg`) |
+| `--match-steps` | off | clean arm only: train for epochs × (raw size / cleaned size), so the cleaned set gets as many training steps as the raw set. Separates "cleaning removed bad data" from "cleaning left fewer steps" |
 | `--gt-name` | `ground_truth.jsonl` | results file name inside the results folder. Give every parallel job and every ablation its own name (`gt_main_p1.jsonl`, `gt_vgg.jsonl`, `gt_q98.jsonl`): several jobs appending to one file on a shared filesystem can interleave lines |
 
 Each record: `combo`, `arm`, `seed`, `n_train`, `acc_cifar10`, `acc_cifar101`,
 `seconds`, `cleaning` (what cleaning removed), `model`, `clean_q` (clean arm
-only).
+only), `epochs` (differs from `--epochs` only with `--match-steps`).
 
 **`analyze.py`**: reads the three result files and prints the metrics below;
 writes `summary.json` (or `summary_<name>.json` with `--gt-name`). Flags:

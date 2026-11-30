@@ -42,6 +42,10 @@ def main():
     p.add_argument("--dup-min-emb", type=float, default=0.0)
     p.add_argument("--model", default="resnet18", choices=["resnet18", "vgg"],
                    help="architecture trained for the ground truth")
+    p.add_argument("--match-steps", action="store_true",
+                   help="clean arm: scale epochs by (raw size / cleaned size) so the cleaned set "
+                        "gets the same number of training steps as the raw set; separates the "
+                        "effect of cleaning from the effect of training for fewer steps")
     p.add_argument("--gt-name", default="ground_truth.jsonl",
                    help="results file name inside the results folder; use a new name for "
                         "ablations (e.g. gt_vgg.jsonl, gt_q98.jsonl) so runs don't mix")
@@ -99,12 +103,16 @@ def main():
             stats = None
         else:
             X, y, stats = ctx.training_set(list(combo), "clean")
-        r = train_eval(X, y, tests, epochs=a.epochs, seed=seed, verbose=False, model=a.model)
+        epochs = a.epochs
+        if arm == "clean" and a.match_steps and stats:
+            epochs = max(1, round(a.epochs * stats["n_in"] / max(1, len(y))))
+        r = train_eval(X, y, tests, epochs=epochs, seed=seed, verbose=False, model=a.model)
         rec = {"combo": list(combo), "arm": arm, "seed": seed, "n_train": int(len(y)),
                "acc_cifar10": r["acc"]["cifar10_test"],
                "acc_cifar101": r["acc"].get("cifar101"),
                "seconds": round(time.perf_counter() - t, 1), "cleaning": stats,
-               "model": a.model, "clean_q": a.clean_q if arm == "clean" else None}
+               "model": a.model, "clean_q": a.clean_q if arm == "clean" else None,
+               "epochs": epochs}
         with open(out, "a") as f:
             f.write(json.dumps(rec) + "\n")
         print(f"[{n_run}/{len(todo)}] {'+'.join(combo):40s} {arm:5s} seed {seed}  "
