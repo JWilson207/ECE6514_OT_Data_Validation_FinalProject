@@ -1,0 +1,16 @@
+{
+  "name": "hard",
+  "description": "Hard case for overlap-aware selection: copies are exact (no JPEG), so overlapping datasets score as well as clean ones and one-shot can be fooled into picking a parent and its copies.",
+  "seed": 2,
+  "size": 5000,
+  "overlap_transform": "none",
+  "datasets": [
+    {"id": "c1",      "type": "clean",         "source": "cifar"},
+    {"id": "c2",      "type": "clean",         "source": "cifar"},
+    {"id": "ov50_c1", "type": "overlap",       "source": "cifar", "parent": "c1", "frac": 0.5},
+    {"id": "ov80_c1", "type": "overlap",       "source": "cifar", "parent": "c1", "frac": 0.8},
+    {"id": "noisy9",  "type": "noisy",         "source": "cifar", "labels": "aggre"},
+    {"id": "cinic_a", "type": "complementary", "source": "cinic", "group": 0, "n_groups": 2},
+    {"id": "mnist",   "type": "ood",           "source": "mnist"}
+  ]
+}

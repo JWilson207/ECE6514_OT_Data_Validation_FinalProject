@@ -9,11 +9,11 @@ accounting for overlap between datasets matter?
 
 ```
 src/data.py              step 2: load any dataset as (uint8 N,32,32,3; labels 0-9; ids)
-src/models.py            ResNet-18 for 32x32 images
-src/train.py             train_eval(): train ResNet-18 on any merged set, report accuracy + time
+src/models.py            ResNet-18 and a VGG-style CNN for 32x32 images
+src/train.py             train_eval(): train a model on any merged set, report accuracy + time
 src/embed.py             step 4: frozen-encoder features -> emb/<encoder>/<dataset>.npz
 src/ot.py                step 4: LAVA-style class-wise OT distance, gradients, score_set()
-src/dedupe.py            near-duplicate detection from embeddings
+src/dedupe.py            near-duplicate detection from pixel fingerprints (or embeddings)
 src/repo.py              build / load a controlled dataset repository
 src/pipeline.py          set score, duplicate groups, point costs, cleaning
 src/selectors.py         one-shot, greedy, MMR, dedup+one-shot, exhaustive, random
@@ -22,14 +22,35 @@ scripts/ot_sanity.py     step 4: check the OT score on duplicate / OOD / noisy-l
 scripts/build_repo.py    step 5: build a repository from configs/*.json
 scripts/run_selection.py steps 6-7: select k of n, clean, dedupe check
 scripts/train_subsets.py step 8: ground-truth training, raw vs cleaned
-scripts/analyze.py       correlation, proxy/search error, regret, redundancy
+scripts/analyze.py       correlation, proxy/search error, regret, redundancy, overlap penalty
+configs/starter.json     6-dataset repository (R1)
+configs/full.json        12-dataset repository, the main study (R2)
+configs/hard.json        7-dataset hard test: exact copies that score like clean data
+configs/frozen.json      settings fixed before the full-study results
+docs/DOCUMENTATION.md    reference for every module and script, run guide, troubleshooting
 ```
 
 The method is LAVA extended from scoring points in one dataset to choosing a
 combination of datasets: select k of n by OT score with near-duplicates merged,
 clean the pick (dedupe + drop costly points), train.
 
-`data/`, `emb/` and `results/` are git-ignored.
+`data/`, `emb/`, `repos/` and `results/` are git-ignored.
+
+## Status (29 Nov)
+
+| Run | Result |
+| --- | --- |
+| Checks (E1–E6) | DINOv2 features flag 9% label noise at 7.7× the clean floor, 40% at 52×, MNIST at 411×; pixel fingerprints find copies with recall 1.00 |
+| R1, starter (20 mixes, 120 models) | The best OT score was the truly best mix (proxy error 0); random picks lose 6.4 points; Spearman −0.63 raw, **−0.90 after cleaning** |
+| R2, full study (220 mixes) | Scored; every selector except MMR-OT picks c1+c2+c3. Training running |
+| Hard test (35 mixes) | Scored; one-shot picks c1 plus two of its copies, greedy/exhaustive c1+c2+50% copy, MMR-overlap c1+c2+noisy9. Training running |
+
+Main findings so far: the score separates good mixes from bad; it punishes
+off-topic data far more than training does and under-weights wrong labels on
+similar images; and it barely notices copies, which cost 1.4–2.4 accuracy
+points on the starter. Results, the decision register (31 decisions with the
+evidence for each) and a reading order for new teammates are in the project
+log; the slides summarize them.
 
 ## Setup
 
@@ -104,7 +125,28 @@ python scripts/build_repo.py configs/starter.json
 python -m src.embed --repo repos/starter
 python scripts/run_selection.py --repo repos/starter --k 3 --workers 8 --dup-threshold 0.98
 python scripts/train_subsets.py --repo repos/starter --k 3 --dup-threshold 0.98
-python scripts/analyze.py --repo repos/starter --k 3
+python scripts/analyze.py --repo repos/starter --k 3 --table --beta 0 2
 ```
 
+The same for `full` and `hard`. For the full study, split training across
+GPUs with `--part i/N` and give each job its own results file with
+`--gt-name`; the ablations use `--model vgg` (second architecture) and
+`--arms clean --clean-q 0.98` (stricter cleaning). Exact commands for every
+experiment and how to merge the results: [docs/DOCUMENTATION.md,
+section 12.7](docs/DOCUMENTATION.md#127-experiments-frozen-settings-and-how-to-run-them).
+
+Frozen settings (`configs/frozen.json`): DINOv2 ViT-S/14 features, duplicate
+threshold 0.98 on pixel fingerprints, cleaning quantile 0.95, overlap penalty
+β = 2, main metric = Spearman of OT score vs accuracy after cleaning.
+
 Full reference for every module and script: [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
+
+## References
+
+* Just et al., LAVA, ICLR 2023: https://arxiv.org/abs/2305.00054
+* Alvarez-Melis & Fusi, OTDD, NeurIPS 2020: https://arxiv.org/abs/2002.02923
+* Kang et al., Projektor, NeurIPS 2023: https://arxiv.org/abs/2307.02460
+* Oquab et al., DINOv2: https://arxiv.org/abs/2304.07193
+* Flamary et al., POT, JMLR 2021: https://jmlr.org/papers/v22/20-451.html
+* Carbonell & Goldstein, MMR, SIGIR 1998
+* Datasets: CIFAR-10N https://arxiv.org/abs/2110.12088 · CINIC-10 https://arxiv.org/abs/1810.03505 · CIFAR-10.1 https://arxiv.org/abs/1806.00451 · STL-10 https://cs.stanford.edu/~acoates/stl10/

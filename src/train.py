@@ -17,7 +17,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from .models import ResNet18
+from .models import MODELS
 
 CIFAR_MEAN = torch.tensor([0.4914, 0.4822, 0.4465]).view(1, 3, 1, 1)
 CIFAR_STD = torch.tensor([0.2470, 0.2435, 0.2616]).view(1, 3, 1, 1)
@@ -83,8 +83,8 @@ def train_eval(X_train: np.ndarray, y_train: np.ndarray,
                epochs: int = 30, batch_size: int = 256, lr: float = 0.1,
                weight_decay: float = 5e-4, seed: int = 0,
                device: str | torch.device = "auto", amp: bool | None = None,
-               verbose: bool = True) -> dict:
-    """Train ResNet-18 from scratch on (X_train, y_train) and evaluate.
+               verbose: bool = True, model: str = "resnet18") -> dict:
+    """Train a model (default ResNet-18; see models.MODELS) from scratch on (X_train, y_train) and evaluate.
 
     X_* : uint8 (N,32,32,3); y_* : int64 (N,)
     test_sets : {"cifar10_test": (X, y), "cifar101": (X, y), ...}
@@ -101,7 +101,7 @@ def train_eval(X_train: np.ndarray, y_train: np.ndarray,
     tests = {k: (_to_device_uint8(X, device), torch.as_tensor(y, dtype=torch.long, device=device))
              for k, (X, y) in test_sets.items()}
 
-    model = ResNet18().to(device).to(memory_format=torch.channels_last)
+    model = MODELS[model]().to(device).to(memory_format=torch.channels_last)
     opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=0.9,
                           nesterov=True, weight_decay=weight_decay)
     steps_per_epoch = max(1, len(ytr) // batch_size)               # drop_last

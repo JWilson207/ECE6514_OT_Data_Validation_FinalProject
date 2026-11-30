@@ -17,13 +17,14 @@ accounting for overlap between datasets matter?
 3. [Conventions](#3-conventions)
 4. [Files on disk](#4-files-on-disk)
 5. [`src/data.py`: dataset loading](#5-srcdatapy-dataset-loading)
-6. [`src/models.py`: ResNet-18](#6-srcmodelspy-resnet-18)
+6. [`src/models.py`: ResNet-18 and VGG](#6-srcmodelspy-resnet-18-and-vgg)
 7. [`src/train.py`: training and evaluation](#7-srctrainpy-training-and-evaluation)
 8. [`src/embed.py`: frozen-encoder features](#8-srcembedpy-frozen-encoder-features)
 9. [`src/ot.py`: OT score and point-level signals](#9-srcotpy-ot-score-and-point-level-signals)
 10. [`scripts/time_one_run.py`: timing and label-noise runs](#10-scriptstime_one_runpy-timing-and-label-noise-runs)
 11. [`scripts/ot_sanity.py`: OT sanity checks](#11-scriptsot_sanitypy-ot-sanity-checks)
 12. [The selection pipeline: repository, select, clean, train, analyze](#12-the-selection-pipeline)
+    (12.7: [experiments, frozen settings and how to run them](#127-experiments-frozen-settings-and-how-to-run-them))
 13. [Testing status and known limitations](#13-testing-status-and-known-limitations)
 14. [Troubleshooting](#14-troubleshooting)
 
@@ -209,9 +210,11 @@ python scripts/train_subsets.py --repo repos/starter --k 3 --dup-threshold 0.98
 python scripts/analyze.py --repo repos/starter --k 3
 ```
 
-Then the same five commands with `configs/full.json` / `repos/full` for the
-main study. `train_subsets.py` on the full repository is 220 combinations × 2
-arms × 3 seeds ≈ 7 GPU-hours; split it with `--part 1/4` … `--part 4/4`.
+Then the same commands for the main study (`configs/full.json`) and the hard
+test (`configs/hard.json`). The full study's training is 220 combinations × 2
+arms × 3 seeds ≈ 7 GPU-hours: split it with `--part i/N`, one results file per
+job, and merge afterwards. Section 12.7 has the exact commands for every
+experiment, including the frozen settings and the ablations.
 
 What to look for: section 12.6.
 
@@ -332,7 +335,16 @@ Constants: `DATA_ROOT`, `CIFAR_CLASSES`, `STL_TO_CIFAR`, `N_VAL = 5000`,
 
 ---
 
-## 6. `src/models.py`: ResNet-18
+## 6. `src/models.py`: ResNet-18 and VGG
+
+`MODELS = {"resnet18": ResNet18, "vgg": SmallVGG}`: the architectures
+`train_eval(model=...)` and `train_subsets.py --model` can train.
+
+`SmallVGG(num_classes=10)`: a plain VGG-style CNN with no residual
+connections (four blocks of two 3×3 conv + batch norm + ReLU, then 2×2
+max-pool; 64, 128, 256, 512 channels; global average pooling; linear
+classifier). It exists to check that the ground-truth ranking does not depend
+on ResNet-18 (decision 28 in the project log).
 
 `ResNet18(num_classes=10)`: the CIFAR variant (about 11 M parameters). It
 differs from the ImageNet version by a 3×3 stride-1 first convolution and no
@@ -345,7 +357,7 @@ max-pool, which suits 32×32 inputs. Four stages of two `BasicBlock`s (64, 128,
 
 ### `train_eval(X_train, y_train, test_sets, ...) -> dict`
 
-Trains ResNet-18 from scratch and evaluates. The ground-truth study calls it
+Trains a model from scratch (ResNet-18 by default) and evaluates. The ground-truth study calls it
 once per combination of datasets.
 
 | Argument | Default | Meaning |
@@ -360,6 +372,7 @@ once per combination of datasets.
 | `device` | `"auto"` | `cuda` if available, else `cpu` |
 | `amp` | `None` | mixed precision; on for GPU, off for CPU |
 | `verbose` | `True` | prints epoch 1, every 5th and the last |
+| `model` | `"resnet18"` | architecture, a key of `models.MODELS` (`"resnet18"` or `"vgg"`) |
 
 Recipe: SGD, Nesterov momentum 0.9, one-cycle learning rate (25% warm-up),
 cross-entropy, random crop (4-px padding) and horizontal flip, channels-last.
@@ -794,20 +807,37 @@ no-merge score), `selections.json`, `dedupe_check.json`.
 | `--no-exhaustive`, `--no-dedupe-ablation` | off | skip parts |
 | `--workers` | 1 | processes for exhaustive scoring |
 
-**`train_subsets.py`**: trains ResNet-18 on every k-subset (or `--only-selected`)
-for each arm (`raw`, `clean`) and seed (0 1 2); appends each run to
-`ground_truth.jsonl` and skips finished runs on restart. `--part i/N` splits
-the job list across GPUs or jobs. Flags: `--repo`, `--k`, `--encoder`,
-`--arms`, `--seeds`, `--epochs` (30), `--only-selected`, `--part`,
+**`train_subsets.py`**: trains a model on every k-subset (or `--only-selected`)
+for each arm (`raw`, `clean`) and seed (0 1 2); appends each run to a results
+file (default `ground_truth.jsonl`) and skips finished runs on restart.
+`--part i/N` splits the job list across GPUs or jobs. Flags: `--repo`, `--k`,
+`--encoder`, `--arms`, `--seeds`, `--epochs` (30), `--only-selected`, `--part`,
 `--dup-threshold`, `--dup-features`, `--dup-min-emb`, `--clean-q` (use the
-same values as `run_selection.py`).
+same values as `run_selection.py`), and:
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--model` | `resnet18` | architecture trained (`resnet18` or `vgg`) |
+| `--gt-name` | `ground_truth.jsonl` | results file name inside the results folder. Give every parallel job and every ablation its own name (`gt_main_p1.jsonl`, `gt_vgg.jsonl`, `gt_q98.jsonl`): several jobs appending to one file on a shared filesystem can interleave lines |
+
+Each record: `combo`, `arm`, `seed`, `n_train`, `acc_cifar10`, `acc_cifar101`,
+`seconds`, `cleaning` (what cleaning removed), `model`, `clean_q` (clean arm
+only).
 
 **`analyze.py`**: reads the three result files and prints the metrics below;
-writes `summary.json`. Flags: `--repo`, `--k`, `--encoder`, `--metric`
-(`acc_cifar10` or `acc_cifar101`), `--ground-truth PATH` (grade this
-encoder's or this run's selections with another run's `ground_truth.jsonl`;
-only its raw arm is used, since cleaning depends on the encoder). Use it for
-the encoder ablation and MMR sweeps, which need no new training:
+writes `summary.json` (or `summary_<name>.json` with `--gt-name`). Flags:
+
+| Flag | Meaning |
+| --- | --- |
+| `--repo`, `--k`, `--encoder` | which results folder |
+| `--metric` | `acc_cifar10` (default) or `acc_cifar101` |
+| `--table` | also print every combination, best OT score first: score, unique images, raw and cleaned accuracy, seed sd, true rank |
+| `--gt-name NAME` | grade against another results file in the same folder, both arms (`gt_vgg.jsonl`, `gt_q98_full.jsonl`) |
+| `--beta B …` | overlap-penalized score = score + β × detected redundancy, where detected redundancy = 1 − unique images / total images from the fingerprint groups (no ground truth). Prints rank agreement (raw and after cleaning) and the top pick for each β. Choose β on one repository and keep it fixed for another |
+| `--ground-truth PATH` | grade this encoder's selections with another run's results file; raw arm only, since cleaning depends on the encoder |
+
+Use `--ground-truth` for the encoder ablation and MMR sweeps, which need no new
+training:
 
 ```bash
 python -m src.embed --repo repos/full --encoder resnet50
@@ -820,8 +850,10 @@ python scripts/analyze.py --repo repos/full --k 3 --encoder resnet50 \
 
 | Output | Meaning | Good result |
 | --- | --- | --- |
-| dedupe check precision / recall per threshold | how well embedding similarity finds the planted shared images | pick the lowest threshold with precision ≈ 1 on the starter repository; then freeze it |
+| dedupe check precision / recall per threshold | how well fingerprint similarity finds the planted shared images | pick the lowest threshold with precision ≈ 1 on the starter repository; then freeze it (0.98) |
 | Spearman / Kendall (score vs accuracy) | does lower OT distance mean higher accuracy across all combinations | strongly negative, CI excluding 0 |
+| Spearman after cleaning (**main metric**, decision 25) | the same against accuracy of the cleaned pick, i.e. what the pipeline delivers | strongly negative; starter: −0.90 (CI −0.99 to −0.68) |
+| β table (`--beta`) | does penalizing detected copies improve rank agreement and the top pick | the frozen β beats β = 0 on the full study and the hard test |
 | Spearman without duplicate merging | the same for the plain score | merging should not hurt; compare |
 | Spearman of unique images vs accuracy | does the amount of distinct data matter | if clearly positive, the score (which measures match, not quantity) misses something |
 | proxy error | best true accuracy − accuracy of the best-scoring combination | within about 1 point (training noise) |
@@ -836,6 +868,64 @@ from earning credit but does not penalize them, and with equal-size datasets
 an overlapping copy of clean data can tie with fresh clean data. The
 unique-images correlation tests whether that matters for accuracy.
 
+### 12.7 Experiments, frozen settings and how to run them
+
+Settings that the results will judge are fixed first and committed in
+`configs/frozen.json`; the commit date shows they came before the results.
+
+| Setting | Value | Chosen on |
+| --- | --- | --- |
+| Encoder | `dinov2_vits14` | OT sanity checks (E6) |
+| Duplicate threshold | 0.98, pixel fingerprints | starter dedupe check |
+| Cleaning quantile | 0.95 | E5–E6 |
+| Overlap penalty β | 2 | starter β sweep (1, 2, 5 tie; 2 is mid-range) |
+| Main metric | Spearman of OT score vs accuracy after cleaning | R1 |
+
+| Run | Repository | What it answers | Training runs |
+| --- | --- | --- | --- |
+| R1 | `starter` (6 datasets) | does the score find the best mix | 120 (done) |
+| R2 | `full` (12) | rank agreement over 220 mixes; does β help; do CINIC/STL help | 1,320 |
+| Hard test | `hard` (7, exact copies) | do overlap-aware selectors beat one-shot when copies score like clean data | 210 |
+| VGG | `full` | does the ranking hold for another architecture | 440 (seed 0) |
+| Stricter cleaning | `full` | does q = 0.98 keep the benefit with less loss of clean data | 660 (clean arm) |
+
+`configs/hard.json` exists because in the full study the overlap datasets are
+JPEG-compressed: they score worse than clean data for that reason alone, so
+every selector picks c1 + c2 + c3 and the selectors cannot be compared. In the
+hard test copies are exact (`"overlap_transform": "none"`).
+
+```bash
+# selection (once per repository)
+for r in full hard; do
+  python scripts/build_repo.py configs/$r.json
+  python -m src.embed --repo repos/$r
+  python scripts/run_selection.py --repo repos/$r --k 3 --workers 8 --dup-threshold 0.98 \
+      --mmr-similarity overlap ot --mmr-lambdas 0 0.25 0.5 1 2
+done
+
+# training: one GPU per line, inside tmux; each job its own results file
+python scripts/train_subsets.py --repo repos/full --k 3 --dup-threshold 0.98 --part 1/3 --gt-name gt_main_p1.jsonl
+python scripts/train_subsets.py --repo repos/full --k 3 --dup-threshold 0.98 --part 2/3 --gt-name gt_main_p2.jsonl
+python scripts/train_subsets.py --repo repos/full --k 3 --dup-threshold 0.98 --part 3/3 --gt-name gt_main_p3.jsonl
+python scripts/train_subsets.py --repo repos/full --k 3 --dup-threshold 0.98 --arms clean --clean-q 0.98 --gt-name gt_q98.jsonl   # one job only
+python scripts/train_subsets.py --repo repos/full --k 3 --dup-threshold 0.98 --model vgg --seeds 0 --gt-name gt_vgg.jsonl
+python scripts/train_subsets.py --repo repos/hard --k 3 --dup-threshold 0.98
+
+# analysis
+R=repos/full/results/dinov2_vits14_k3
+cat $R/gt_main_p*.jsonl > $R/ground_truth.jsonl
+(grep '"arm": "raw"' $R/ground_truth.jsonl; cat $R/gt_q98.jsonl) > $R/gt_q98_full.jsonl
+python scripts/analyze.py --repo repos/full --k 3 --table --beta 0 2
+python scripts/analyze.py --repo repos/full --k 3 --gt-name gt_q98_full.jsonl
+python scripts/analyze.py --repo repos/full --k 3 --gt-name gt_vgg.jsonl
+python scripts/analyze.py --repo repos/hard --k 3 --table --beta 0 2
+```
+
+The stricter-cleaning job runs alone because its first run computes and caches
+the point costs for q = 0.98; parallel jobs would write the same cache at once.
+
+---
+
 ## 13. Testing status and known limitations
 
 | Component | Status |
@@ -844,8 +934,10 @@ unique-images correlation tests whether that matters for accuracy.
 | `src/train.py`, `time_one_run.py` | Run on the server, including `--labels` |
 | `src/embed.py` | Run on the server with both encoders |
 | `src/ot.py`, `ot_sanity.py` | Run on synthetic data and on both encoders' real features |
-| Selection pipeline (`repo`, `dedupe`, `pipeline`, `selectors`, `build_repo`, `run_selection`, `analyze`) | End to end on a synthetic repository (fake images and features): planted overlap and noise measured correctly; duplicates found exactly at cosine 0.97; cleaning removes all planted copies; analysis runs. **Not yet run on real data** |
-| `train_subsets.py` | Data assembly tested on synthetic data; training itself not yet run (needs the server) |
+| Selection pipeline (`repo`, `dedupe`, `pipeline`, `selectors`, `build_repo`, `run_selection`, `analyze`) | Run on real data: starter (R1, complete), full and hard repositories (scored). Dedupe at 0.98: recall 0.999 / precision 0.988 (full), 1.000 / 0.996 (hard) |
+| `train_subsets.py` | Run on the server for the starter (120 runs). `--model` and `--gt-name` added 29 Nov; full and hard training in progress |
+| `models.SmallVGG` | Output shape checked; first full training run in progress |
+| `analyze.py --beta`, `--gt-name`, `--table` | `--beta` and `--table` run on the starter; `--gt-name` tested on synthetic results |
 
 Known limitations:
 
@@ -860,6 +952,16 @@ Known limitations:
   do CINIC-10's extra images.
 * **Pass thresholds** are project conventions.
 * **Validation split is permanent:** changing it invalidates all scores.
+* **The score does not see copies.** Copies make a mix smaller, not different,
+  so merging them stops double-counting but does not penalize redundancy; the
+  β penalty and the overlap-aware selectors are the attempted fixes.
+* **Compression confound in the full study:** its overlap datasets are JPEG
+  throughout, so their scores mix compression with copying (hence the hard test).
+* **Different is not harmful:** the score punishes off-topic data (MNIST) far
+  more than training does, and rates real photos from other sources (STL-10,
+  CINIC-10) below 40% wrong labels.
+* **MMR with OT similarity fails at large λ:** it rewards datasets unlike the
+  clean ones, i.e. MNIST.
 
 ---
 
@@ -887,3 +989,6 @@ Known limitations:
 | `only N images of class c left` (build_repo) | the sources ran out; lower `size` or overlap fractions |
 | Duplicate pairs or cleaning look wrong after re-embedding | delete `repos/<name>/cache/` |
 | Ground truth for the clean arm doesn't match the selection's cleaning | use the same `--dup-threshold` and `--clean-q` in both scripts |
+| `TypeError: train_eval() got an unexpected keyword argument 'model'` | `scripts/train_subsets.py` is new but `src/train.py` (and `src/models.py`) are old: update all of them together |
+| Results file has broken or merged lines | several jobs wrote one file; give each job its own `--gt-name` and `cat` them afterwards |
+| `--beta` prints nothing | needs `combo_scores.csv` (exhaustive scoring) and raw-arm results |
