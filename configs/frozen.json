@@ -7,5 +7,10 @@
   "dup_threshold": 0.98,
   "clean_q": 0.95,
   "main_metric": "Spearman between OT score and accuracy after cleaning (acc_cifar10)",
-  "starter_result": {"beta_0": -0.898, "beta_2": -0.907}
+  "starter_result": {
+    "beta_0": -0.898,
+    "beta_2": -0.907
+  },
+  "clean_arm_training": "matched steps (--match-steps): epochs x raw size / cleaned size",
+  "clean_arm_training_decided": "2026-11-29, hard test (fixed epochs: mean clean gain -0.54; matched: +0.64), before any full-study training"
 }
