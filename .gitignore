@@ -2,10 +2,31 @@
 data/
 emb/
 results/
-repos/
 *.npz
 *.pt
 *.npy
+
+# repos/<name>/: track only small metadata and result files
+repos/*
+!repos/*/
+repos/*/*
+!repos/*/manifest.csv
+!repos/*/truth.npz
+!repos/*/leakage.json
+!repos/*/ground_truth.jsonl
+!repos/*/combo_scores.csv
+!repos/*/selections.json
+!repos/*/summary.json
+!repos/*/dedupe_check.json
+!repos/*/results/
+repos/*/results/*
+!repos/*/results/*/
+repos/*/results/*/*
+!repos/*/results/*/ground_truth.jsonl
+!repos/*/results/*/combo_scores.csv
+!repos/*/results/*/selections.json
+!repos/*/results/*/summary.json
+!repos/*/results/*/dedupe_check.json
 
 # python
 __pycache__/
