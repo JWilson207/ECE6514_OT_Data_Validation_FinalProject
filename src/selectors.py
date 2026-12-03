@@ -72,19 +72,25 @@ def greedy(ids, k, scorer):
 
 
 def mmr(ids, k, scorer, similarity: np.ndarray, lam: float | None = None,
-        lam_mult: float | None = None):
+        lam_mult: float | None = None, setup_calls: int = 0,
+        setup_seconds: float = 0.0):
     """Maximal marginal relevance: pick, k times, the dataset minimizing
         single OT score + lam * (max similarity to an already-chosen dataset).
 
-    similarity : n x n matrix in [0, 1] (overlap_similarity or ot_similarity)
-    lam        : penalty in distance units for similarity 1. Default: lam_mult
-                 (default 1) x the spread of the single-dataset scores, so a
-                 fully similar dataset costs as much as the gap between the best
-                 and the worst dataset. lam = 0 reduces to one-shot.
+    similarity    : n x n matrix in [0, 1] (overlap_similarity or ot_similarity)
+    lam           : penalty in distance units for similarity 1. Default: lam_mult
+                    (default 1) x the robust spread (IQR) of the single-dataset
+                    scores (falling back to max - min if IQR is 0), so extreme
+                    OOD outliers do not inflate the penalty. lam = 0 reduces to
+                    one-shot.
+    setup_calls   : upfront OT/similarity calls to include in reported calls
+    setup_seconds : upfront similarity computation time to include in seconds
     """
     t0, c0 = time.perf_counter(), scorer.calls
     single = {d: scorer([d]) for d in ids}
-    spread = max(single.values()) - min(single.values())
+    vals = np.array([single[d] for d in ids], dtype=float)
+    iqr = float(np.percentile(vals, 75) - np.percentile(vals, 25))
+    spread = iqr if iqr > 1e-12 else float(vals.max() - vals.min())
     if lam is None:
         lam = (1.0 if lam_mult is None else lam_mult) * spread
     pos = {d: i for i, d in enumerate(ids)}
@@ -96,8 +102,11 @@ def mmr(ids, k, scorer, similarity: np.ndarray, lam: float | None = None,
         best = min((d for d in ids if d not in chosen), key=val)
         trace.append({"added": best, "value": val(best)})
         chosen.append(best)
-    return _result(chosen, scorer, t0, c0, lam=lam, lam_mult=lam / spread if spread else None,
-                   trace=trace)
+    res = _result(chosen, scorer, t0, c0, lam=lam,
+                  lam_mult=lam / spread if spread else None, trace=trace)
+    res["calls"] += setup_calls
+    res["seconds"] = round(res["seconds"] + setup_seconds, 2)
+    return res
 
 
 def overlap_similarity(overlap: np.ndarray) -> np.ndarray:
@@ -108,9 +117,10 @@ def overlap_similarity(overlap: np.ndarray) -> np.ndarray:
 
 def ot_similarity(ctx, ids, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Distribution similarity between datasets: class-wise OT distance between
-    every pair (embeddings, near-duplicates merged), rescaled so the closest
-    pair is 1 and the farthest 0. Catches datasets that are alike without
-    sharing images. Returns (similarity, raw distances)."""
+    every pair (embeddings, near-duplicates merged), rescaled robustly to
+    [0, 1] using the off-diagonal median as the zero-similarity ceiling so
+    extreme OOD outliers do not compress in-domain similarities. Returns
+    (similarity, raw distances)."""
     from .ot import class_wise_ot
     n = len(ids)
     D = np.zeros((n, n))
@@ -122,7 +132,10 @@ def ot_similarity(ctx, ids, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
                                               seed=seed, n_max=ctx.n_max,
                                               label_weight=ctx.label_weight)["distance"]
     off = D[~np.eye(n, dtype=bool)]
-    S = (off.max() - D) / max(off.max() - off.min(), 1e-12)
+    lo = float(off.min())
+    med = float(np.median(off))
+    hi = med if med - lo > 1e-12 else float(off.max())
+    S = np.clip((hi - D) / max(hi - lo, 1e-12), 0.0, 1.0)
     np.fill_diagonal(S, 1.0)
     return S, D
 

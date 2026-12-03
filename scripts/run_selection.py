@@ -84,11 +84,11 @@ def main():
     p.add_argument("--clean-q", type=float, default=0.95,
                    help="drop points costlier than this quantile of clean points")
     p.add_argument("--n-max", type=int, default=3000)
-    p.add_argument("--mmr-similarity", nargs="+", default=["overlap"], choices=["overlap", "ot"],
+    p.add_argument("--mmr-similarity", nargs="+", default=["overlap", "ot"], choices=["overlap", "ot"],
                    help="MMR similarity: shared images (overlap) and/or distribution (ot)")
-    p.add_argument("--mmr-lambdas", nargs="+", type=float, default=[1.0],
-                   help="MMR penalty as multiples of the single-score spread; one selector "
-                        "per value, e.g. 0 0.25 0.5 1 2")
+    p.add_argument("--mmr-lambdas", nargs="+", type=float, default=[0.1, 0.25, 0.5, 1.0],
+                   help="MMR penalty as multiples of the robust single-score spread (IQR); "
+                        "one selector per value, e.g. 0.1 0.25 0.5 1.0")
     p.add_argument("--dedup-theta", type=float, default=0.5)
     p.add_argument("--no-exhaustive", action="store_true")
     p.add_argument("--no-dedupe-ablation", action="store_true",
@@ -107,24 +107,42 @@ def main():
 
     ctx.pairs()
     ctx.point_costs()
+    t_ov0 = time.perf_counter()
     overlap = ctx.detected_overlap()
+    ov_secs = time.perf_counter() - t_ov0
     scorer = Scorer(ctx, seeds=range(a.seeds), dedupe=True)
 
     sel = {}
     print("one-shot ...");      sel["one_shot"] = one_shot(ids, a.k, scorer)
     print("greedy ...");        sel["greedy"] = greedy(ids, a.k, scorer)
-    sims = {}
+    sims, sim_secs, sim_calls = {}, {}, {}
     if "overlap" in a.mmr_similarity:
+        t_s = time.perf_counter()
         sims["overlap"] = overlap_similarity(overlap)
+        sim_secs["overlap"] = ov_secs + (time.perf_counter() - t_s)
+        sim_calls["overlap"] = 0
     if "ot" in a.mmr_similarity:
         print("dataset-to-dataset OT distances for MMR ...")
+        t_s = time.perf_counter()
         sims["ot"], ot_dist = ot_similarity(ctx, ids)
+        sim_secs["ot"] = time.perf_counter() - t_s
+        sim_calls["ot"] = len(ids) * (len(ids) - 1) // 2
+    if sims:
+        mmr_scorer = Scorer(ctx, seeds=range(a.seeds), dedupe=True)
+        t_single = time.perf_counter()
+        c_single0 = mmr_scorer.calls
+        for d in ids:
+            mmr_scorer([d])
+        single_secs = time.perf_counter() - t_single
+        single_calls = mmr_scorer.calls - c_single0
     for sname, S in sims.items():
         for lm in a.mmr_lambdas:
             name = "mmr" if (sname == "overlap" and lm == 1.0 and len(sims) == 1
                              and len(a.mmr_lambdas) == 1) else f"mmr_{sname}_x{lm:g}"
             print(f"{name} ...")
-            sel[name] = mmr(ids, a.k, scorer, S, lam_mult=lm)
+            sel[name] = mmr(ids, a.k, mmr_scorer, S, lam_mult=lm,
+                            setup_calls=single_calls + sim_calls[sname],
+                            setup_seconds=single_secs + sim_secs[sname])
             sel[name]["similarity"] = sname
     print("dedup+one-shot ..."); sel["dedup_oneshot"] = dedup_oneshot(ids, a.k, scorer, overlap,
                                                                       a.dedup_theta)
