@@ -1,0 +1,7 @@
+id,type,source,size,parent,planned_overlap,measured_overlap,labels,label_noise,transform,classes,group
+c1,clean,cifar,5000,,0.0,0.0,clean,0.0,none,10,
+c2,clean,cifar,5000,,0.0,0.0,clean,0.0,none,10,
+ov40_c1,overlap,cifar,5000,c1,0.4,0.4,clean,0.0,jpeg75,10,
+noisy40,noisy,cifar,5000,,0.0,0.0,worse,0.4036,none,10,
+noisy9,noisy,cifar,5000,,0.0,0.0,aggre,0.0952,none,10,
+mnist,ood,mnist,5000,,0.0,0.0,clean,0.0,none,10,

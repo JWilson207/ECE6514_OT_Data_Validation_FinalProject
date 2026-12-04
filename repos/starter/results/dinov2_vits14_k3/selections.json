@@ -1,0 +1,367 @@
+{
+  "meta": {
+    "repo": "repos/starter",
+    "encoder": "dinov2_vits14",
+    "k": 3,
+    "seeds": 3,
+    "dup_features": "pixels",
+    "dup_min_emb": 0.0,
+    "dup_threshold": 0.98,
+    "clean_q": 0.95,
+    "n_max": 3000,
+    "clean_threshold": 49.93200845393224,
+    "detected_overlap": {
+      "c1": {
+        "c2": 0.0006,
+        "ov40_c1": 0.4004,
+        "noisy40": 0.0002,
+        "noisy9": 0.0008
+      },
+      "c2": {
+        "c1": 0.0006,
+        "ov40_c1": 0.0002,
+        "noisy9": 0.0006
+      },
+      "ov40_c1": {
+        "c1": 0.4002,
+        "c2": 0.0004,
+        "noisy40": 0.0002,
+        "noisy9": 0.0006
+      },
+      "noisy40": {
+        "c1": 0.0002,
+        "ov40_c1": 0.0002,
+        "noisy9": 0.0006
+      },
+      "noisy9": {
+        "c1": 0.0008,
+        "c2": 0.0006,
+        "ov40_c1": 0.0006,
+        "noisy40": 0.0006
+      },
+      "mnist": {}
+    },
+    "single_scores": {
+      "c1": 81.17800249047664,
+      "c2": 81.1754721518317,
+      "ov40_c1": 84.70399040870511,
+      "noisy40": 86.85210600786574,
+      "noisy9": 82.13523554390162,
+      "mnist": 124.77644311186502
+    },
+    "mmr_similarity": {
+      "overlap": [
+        [
+          0.0,
+          0.0006,
+          0.4004,
+          0.0002,
+          0.0008,
+          0.0
+        ],
+        [
+          0.0006,
+          0.0,
+          0.0004,
+          0.0,
+          0.0006,
+          0.0
+        ],
+        [
+          0.4004,
+          0.0004,
+          0.0,
+          0.0002,
+          0.0006,
+          0.0
+        ],
+        [
+          0.0002,
+          0.0,
+          0.0002,
+          0.0,
+          0.0006,
+          0.0
+        ],
+        [
+          0.0008,
+          0.0006,
+          0.0006,
+          0.0006,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "seconds_total": 367.3
+  },
+  "selectors": {
+    "one_shot": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.47441177136392,
+      "calls": 7,
+      "seconds": 51.22,
+      "ranking": [
+        [
+          "c2",
+          81.1754721518317
+        ],
+        [
+          "c1",
+          81.17800249047664
+        ],
+        [
+          "noisy9",
+          82.13523554390162
+        ],
+        [
+          "ov40_c1",
+          84.70399040870511
+        ],
+        [
+          "noisy40",
+          86.85210600786574
+        ],
+        [
+          "mnist",
+          124.77644311186502
+        ]
+      ],
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 16,
+        "removed_costly": 1315,
+        "n_out": 13669
+      }
+    },
+    "greedy": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.47441177136392,
+      "calls": 8,
+      "seconds": 55.35,
+      "trace": [
+        {
+          "added": "c2",
+          "score": 81.1754721518317
+        },
+        {
+          "added": "c1",
+          "score": 81.1906299235377
+        },
+        {
+          "added": "noisy9",
+          "score": 81.47441177136392
+        }
+      ],
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 16,
+        "removed_costly": 1315,
+        "n_out": 13669
+      }
+    },
+    "mmr": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.47441177136392,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 43.60097096003332,
+      "lam_mult": 1.0,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.1754721518317
+        },
+        {
+          "added": "c1",
+          "value": 81.20416307305267
+        },
+        {
+          "added": "noisy9",
+          "value": 82.17011632066964
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 16,
+        "removed_costly": 1315,
+        "n_out": 13669
+      }
+    },
+    "dedup_oneshot": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.47441177136392,
+      "calls": 0,
+      "seconds": 0.0,
+      "theta": 0.5,
+      "dropped": [],
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 16,
+        "removed_costly": 1315,
+        "n_out": 13669
+      }
+    },
+    "exhaustive": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.47441177136392,
+      "calls": 16,
+      "seconds": 111.77,
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 16,
+        "removed_costly": 1315,
+        "n_out": 13669
+      }
+    },
+    "exhaustive_no_dedupe": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.55448522438257,
+      "calls": 20,
+      "seconds": 147.66,
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 16,
+        "removed_costly": 1315,
+        "n_out": 13669
+      }
+    },
+    "random": {
+      "draws": [
+        [
+          "mnist",
+          "noisy40",
+          "noisy9"
+        ],
+        [
+          "c1",
+          "mnist",
+          "noisy9"
+        ],
+        [
+          "noisy40",
+          "noisy9",
+          "ov40_c1"
+        ],
+        [
+          "mnist",
+          "noisy40",
+          "ov40_c1"
+        ],
+        [
+          "c2",
+          "mnist",
+          "noisy9"
+        ],
+        [
+          "c1",
+          "noisy40",
+          "ov40_c1"
+        ],
+        [
+          "c1",
+          "mnist",
+          "noisy40"
+        ],
+        [
+          "c1",
+          "c2",
+          "ov40_c1"
+        ],
+        [
+          "c1",
+          "c2",
+          "mnist"
+        ],
+        [
+          "noisy40",
+          "noisy9",
+          "ov40_c1"
+        ],
+        [
+          "c2",
+          "noisy40",
+          "ov40_c1"
+        ],
+        [
+          "c2",
+          "noisy40",
+          "noisy9"
+        ],
+        [
+          "mnist",
+          "noisy40",
+          "noisy9"
+        ],
+        [
+          "c1",
+          "noisy9",
+          "ov40_c1"
+        ],
+        [
+          "c2",
+          "noisy9",
+          "ov40_c1"
+        ],
+        [
+          "c1",
+          "mnist",
+          "noisy40"
+        ],
+        [
+          "c2",
+          "noisy9",
+          "ov40_c1"
+        ],
+        [
+          "mnist",
+          "noisy9",
+          "ov40_c1"
+        ],
+        [
+          "c2",
+          "mnist",
+          "noisy9"
+        ],
+        [
+          "c1",
+          "mnist",
+          "ov40_c1"
+        ]
+      ]
+    }
+  }
+}

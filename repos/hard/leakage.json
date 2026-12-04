@@ -1,0 +1,19 @@
+{
+  "features": "pixels",
+  "encoder": null,
+  "threshold": 0.98,
+  "sources": {
+    "cifar": {
+      "removed": 39,
+      "checked": 45000
+    },
+    "cinic": {
+      "removed": 27,
+      "checked": 70000
+    },
+    "mnist": {
+      "removed": 0,
+      "checked": 60000
+    }
+  }
+}

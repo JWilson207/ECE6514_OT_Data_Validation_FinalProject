@@ -1,0 +1,14 @@
+{
+  "encoder": "dinov2_vits14",
+  "threshold": 0.95,
+  "sources": {
+    "cifar": {
+      "removed": 190,
+      "checked": 45000
+    },
+    "mnist": {
+      "removed": 0,
+      "checked": 60000
+    }
+  }
+}

@@ -1,0 +1,765 @@
+{
+  "meta": {
+    "repo": "repos/hard",
+    "encoder": "dinov2_vits14",
+    "k": 3,
+    "seeds": 3,
+    "dup_features": "pixels",
+    "dup_min_emb": 0.0,
+    "dup_threshold": 0.98,
+    "clean_q": 0.95,
+    "n_max": 3000,
+    "clean_threshold": 49.93200845393224,
+    "detected_overlap": {
+      "c1": {
+        "c2": 0.0008,
+        "ov50_c1": 0.5,
+        "ov80_c1": 0.8,
+        "noisy9": 0.0006,
+        "cinic_a": 0.0002
+      },
+      "c2": {
+        "c1": 0.0008,
+        "ov50_c1": 0.0004,
+        "ov80_c1": 0.0006,
+        "noisy9": 0.0008,
+        "cinic_a": 0.0004
+      },
+      "ov50_c1": {
+        "c1": 0.5,
+        "c2": 0.0004,
+        "ov80_c1": 0.4008,
+        "noisy9": 0.0008,
+        "cinic_a": 0.0002
+      },
+      "ov80_c1": {
+        "c1": 0.8,
+        "c2": 0.0006,
+        "ov50_c1": 0.4008,
+        "noisy9": 0.0004,
+        "cinic_a": 0.0004
+      },
+      "noisy9": {
+        "c1": 0.0006,
+        "c2": 0.0008,
+        "ov50_c1": 0.0008,
+        "ov80_c1": 0.0004,
+        "cinic_a": 0.0004
+      },
+      "cinic_a": {
+        "c1": 0.0002,
+        "c2": 0.0004,
+        "ov50_c1": 0.0002,
+        "ov80_c1": 0.0004,
+        "noisy9": 0.0004
+      },
+      "mnist": {}
+    },
+    "single_scores": {
+      "c1": 81.01781373493152,
+      "c2": 81.2916255165178,
+      "ov50_c1": 81.12921559727415,
+      "ov80_c1": 81.14067812017868,
+      "noisy9": 81.96903460539522,
+      "cinic_a": 90.7818405195576,
+      "mnist": 124.8666765740082
+    },
+    "mmr_similarity": {
+      "overlap": [
+        [
+          0.0,
+          0.0008,
+          0.5,
+          0.8,
+          0.0006,
+          0.0002,
+          0.0
+        ],
+        [
+          0.0008,
+          0.0,
+          0.0004,
+          0.0006,
+          0.0008,
+          0.0004,
+          0.0
+        ],
+        [
+          0.5,
+          0.0004,
+          0.0,
+          0.4008,
+          0.0008,
+          0.0002,
+          0.0
+        ],
+        [
+          0.8,
+          0.0006,
+          0.4008,
+          0.0,
+          0.0004,
+          0.0004,
+          0.0
+        ],
+        [
+          0.0006,
+          0.0008,
+          0.0008,
+          0.0004,
+          0.0,
+          0.0004,
+          0.0
+        ],
+        [
+          0.0002,
+          0.0004,
+          0.0002,
+          0.0004,
+          0.0004,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "ot": [
+        [
+          1.0,
+          0.5548,
+          0.8204,
+          1.0,
+          0.5429,
+          0.4413,
+          0.0323
+        ],
+        [
+          0.5548,
+          1.0,
+          0.5528,
+          0.5557,
+          0.5425,
+          0.4396,
+          0.0326
+        ],
+        [
+          0.8204,
+          0.5528,
+          1.0,
+          0.7745,
+          0.5447,
+          0.4388,
+          0.0347
+        ],
+        [
+          1.0,
+          0.5557,
+          0.7745,
+          1.0,
+          0.5432,
+          0.4402,
+          0.031
+        ],
+        [
+          0.5429,
+          0.5425,
+          0.5447,
+          0.5432,
+          1.0,
+          0.434,
+          0.0343
+        ],
+        [
+          0.4413,
+          0.4396,
+          0.4388,
+          0.4402,
+          0.434,
+          1.0,
+          0.0
+        ],
+        [
+          0.0323,
+          0.0326,
+          0.0347,
+          0.031,
+          0.0343,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "seconds_total": 639.1
+  },
+  "selectors": {
+    "one_shot": {
+      "chosen": [
+        "c1",
+        "ov50_c1",
+        "ov80_c1"
+      ],
+      "score": 81.46461668465751,
+      "calls": 8,
+      "seconds": 55.61,
+      "ranking": [
+        [
+          "c1",
+          81.01781373493152
+        ],
+        [
+          "ov50_c1",
+          81.12921559727415
+        ],
+        [
+          "ov80_c1",
+          81.14067812017868
+        ],
+        [
+          "c2",
+          81.2916255165178
+        ],
+        [
+          "noisy9",
+          81.96903460539522
+        ],
+        [
+          "cinic_a",
+          90.7818405195576
+        ],
+        [
+          "mnist",
+          124.8666765740082
+        ]
+      ],
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 6502,
+        "removed_costly": 473,
+        "n_out": 8025
+      }
+    },
+    "greedy": {
+      "chosen": [
+        "c1",
+        "c2",
+        "ov50_c1"
+      ],
+      "score": 81.23669334310785,
+      "calls": 11,
+      "seconds": 72.45,
+      "trace": [
+        {
+          "added": "c1",
+          "score": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "score": 81.16041426919246
+        },
+        {
+          "added": "ov50_c1",
+          "score": 81.23669334310785
+        }
+      ],
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 2505,
+        "removed_costly": 867,
+        "n_out": 11628
+      }
+    },
+    "mmr_overlap_x0": {
+      "chosen": [
+        "c1",
+        "ov50_c1",
+        "ov80_c1"
+      ],
+      "score": 81.46461668465751,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 0.0,
+      "lam_mult": 0.0,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "ov50_c1",
+          "value": 81.12921559727415
+        },
+        {
+          "added": "ov80_c1",
+          "value": 81.14067812017868
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 6502,
+        "removed_costly": 473,
+        "n_out": 8025
+      }
+    },
+    "mmr_overlap_x0.25": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.32779545116597,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 10.962215709769168,
+      "lam_mult": 0.25,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "value": 81.30039528908561
+        },
+        {
+          "added": "noisy9",
+          "value": 81.97780437796304
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 12,
+        "removed_costly": 1267,
+        "n_out": 13721
+      }
+    },
+    "mmr_overlap_x0.5": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.32779545116597,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 21.924431419538337,
+      "lam_mult": 0.5,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "value": 81.30916506165343
+        },
+        {
+          "added": "noisy9",
+          "value": 81.98657415053086
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 12,
+        "removed_costly": 1267,
+        "n_out": 13721
+      }
+    },
+    "mmr_overlap_x1": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.32779545116597,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 43.84886283907667,
+      "lam_mult": 1.0,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "value": 81.32670460678906
+        },
+        {
+          "added": "noisy9",
+          "value": 82.00411369566649
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 12,
+        "removed_costly": 1267,
+        "n_out": 13721
+      }
+    },
+    "mmr_overlap_x2": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.32779545116597,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 87.69772567815335,
+      "lam_mult": 2.0,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "value": 81.36178369706032
+        },
+        {
+          "added": "noisy9",
+          "value": 82.03919278593774
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 12,
+        "removed_costly": 1267,
+        "n_out": 13721
+      }
+    },
+    "mmr_ot_x0": {
+      "chosen": [
+        "c1",
+        "ov50_c1",
+        "ov80_c1"
+      ],
+      "score": 81.46461668465751,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 0.0,
+      "lam_mult": 0.0,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "ov50_c1",
+          "value": 81.12921559727415
+        },
+        {
+          "added": "ov80_c1",
+          "value": 81.14067812017868
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 6502,
+        "removed_costly": 473,
+        "n_out": 8025
+      }
+    },
+    "mmr_ot_x0.25": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.32779545116597,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 10.962215709769168,
+      "lam_mult": 0.25,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "value": 87.37335387006718
+        },
+        {
+          "added": "noisy9",
+          "value": 87.92037362093976
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 12,
+        "removed_costly": 1267,
+        "n_out": 13721
+      }
+    },
+    "mmr_ot_x0.5": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.32779545116597,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 21.924431419538337,
+      "lam_mult": 0.5,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "value": 93.45508222361656
+        },
+        {
+          "added": "noisy9",
+          "value": 93.8717126364843
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 12,
+        "removed_costly": 1267,
+        "n_out": 13721
+      }
+    },
+    "mmr_ot_x1": {
+      "chosen": [
+        "c1",
+        "c2",
+        "noisy9"
+      ],
+      "score": 81.32779545116597,
+      "calls": 0,
+      "seconds": 0.0,
+      "lam": 43.84886283907667,
+      "lam_mult": 1.0,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "c2",
+          "value": 105.61853893071532
+        },
+        {
+          "added": "noisy9",
+          "value": 105.77439066757339
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 12,
+        "removed_costly": 1267,
+        "n_out": 13721
+      }
+    },
+    "mmr_ot_x2": {
+      "chosen": [
+        "c1",
+        "mnist",
+        "cinic_a"
+      ],
+      "score": 97.38823374987585,
+      "calls": 1,
+      "seconds": 7.67,
+      "lam": 87.69772567815335,
+      "lam_mult": 2.0,
+      "trace": [
+        {
+          "added": "c1",
+          "value": 81.01781373493152
+        },
+        {
+          "added": "mnist",
+          "value": 127.69586025101314
+        },
+        {
+          "added": "cinic_a",
+          "value": 129.47865525350113
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 117,
+        "removed_costly": 6579,
+        "n_out": 8304
+      }
+    },
+    "dedup_oneshot": {
+      "chosen": [
+        "c1",
+        "ov50_c1",
+        "c2"
+      ],
+      "score": 81.23669334310785,
+      "calls": 0,
+      "seconds": 0.0,
+      "theta": 0.5,
+      "dropped": [
+        "ov80_c1"
+      ],
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 2505,
+        "removed_costly": 867,
+        "n_out": 11628
+      }
+    },
+    "exhaustive": {
+      "chosen": [
+        "c1",
+        "c2",
+        "ov50_c1"
+      ],
+      "score": 81.23669334310785,
+      "calls": 28,
+      "seconds": 193.29,
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 2505,
+        "removed_costly": 867,
+        "n_out": 11628
+      }
+    },
+    "exhaustive_no_dedupe": {
+      "chosen": [
+        "c2",
+        "ov50_c1",
+        "ov80_c1"
+      ],
+      "score": 81.17869433687058,
+      "calls": 35,
+      "seconds": 234.68,
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 2008,
+        "removed_costly": 920,
+        "n_out": 12072
+      }
+    },
+    "random": {
+      "draws": [
+        [
+          "mnist",
+          "noisy9",
+          "ov80_c1"
+        ],
+        [
+          "c1",
+          "cinic_a",
+          "mnist"
+        ],
+        [
+          "cinic_a",
+          "mnist",
+          "ov80_c1"
+        ],
+        [
+          "cinic_a",
+          "mnist",
+          "ov80_c1"
+        ],
+        [
+          "c2",
+          "mnist",
+          "noisy9"
+        ],
+        [
+          "c1",
+          "noisy9",
+          "ov80_c1"
+        ],
+        [
+          "c1",
+          "c2",
+          "noisy9"
+        ],
+        [
+          "c1",
+          "mnist",
+          "ov50_c1"
+        ],
+        [
+          "c1",
+          "mnist",
+          "ov50_c1"
+        ],
+        [
+          "cinic_a",
+          "noisy9",
+          "ov80_c1"
+        ],
+        [
+          "mnist",
+          "ov50_c1",
+          "ov80_c1"
+        ],
+        [
+          "mnist",
+          "noisy9",
+          "ov50_c1"
+        ],
+        [
+          "cinic_a",
+          "mnist",
+          "noisy9"
+        ],
+        [
+          "c1",
+          "cinic_a",
+          "ov80_c1"
+        ],
+        [
+          "c2",
+          "cinic_a",
+          "ov50_c1"
+        ],
+        [
+          "c1",
+          "mnist",
+          "noisy9"
+        ],
+        [
+          "c2",
+          "cinic_a",
+          "ov80_c1"
+        ],
+        [
+          "mnist",
+          "ov50_c1",
+          "ov80_c1"
+        ],
+        [
+          "c2",
+          "cinic_a",
+          "mnist"
+        ],
+        [
+          "c1",
+          "mnist",
+          "ov80_c1"
+        ]
+      ]
+    }
+  }
+}

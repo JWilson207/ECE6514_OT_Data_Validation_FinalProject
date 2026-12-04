@@ -1,0 +1,41 @@
+{
+  "true_pairs": 8503,
+  "by_threshold": [
+    {
+      "threshold": 0.9,
+      "detected": 12997,
+      "precision": 0.6542278987458644,
+      "recall": 1.0
+    },
+    {
+      "threshold": 0.93,
+      "detected": 9152,
+      "precision": 0.9290865384615384,
+      "recall": 1.0
+    },
+    {
+      "threshold": 0.95,
+      "detected": 8692,
+      "precision": 0.978255867464335,
+      "recall": 1.0
+    },
+    {
+      "threshold": 0.97,
+      "detected": 8582,
+      "precision": 0.990794686553251,
+      "recall": 1.0
+    },
+    {
+      "threshold": 0.98,
+      "detected": 8540,
+      "precision": 0.9956674473067916,
+      "recall": 1.0
+    },
+    {
+      "threshold": 0.99,
+      "detected": 8507,
+      "precision": 0.9995297989890678,
+      "recall": 1.0
+    }
+  ]
+}
