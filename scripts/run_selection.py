@@ -93,14 +93,30 @@ def main():
     p.add_argument("--no-exhaustive", action="store_true")
     p.add_argument("--no-dedupe-ablation", action="store_true",
                    help="skip scoring every combination without duplicate merging")
+    p.add_argument("--only-mmr", action="store_true",
+                   help="re-run only MMR selectors and update existing selections.json")
     p.add_argument("--workers", type=int, default=1, help="processes for exhaustive scoring")
     a = p.parse_args()
 
     t0 = time.perf_counter()
+    out = Path(a.repo) / "results" / f"{a.encoder}_k{a.k}"
+    sel_path = out / "selections.json"
+    existing = None
+    if a.only_mmr:
+        if not sel_path.exists():
+            raise FileNotFoundError(f"{sel_path} missing; run without --only-mmr first")
+        existing = json.loads(sel_path.read_text())
+        expected = {"encoder": a.encoder, "k": a.k, "seeds": a.seeds,
+                    "dup_features": a.dup_features, "dup_min_emb": a.dup_min_emb,
+                    "dup_threshold": a.dup_threshold, "clean_q": a.clean_q, "n_max": a.n_max}
+        mismatches = [f"{k}: existing={existing['meta'].get(k)!r} != cli={v!r}"
+                      for k, v in expected.items() if existing["meta"].get(k) != v]
+        if mismatches:
+            raise ValueError("selections.json meta mismatch:\n  " + "\n  ".join(mismatches))
+
     ctx = RepoContext(a.repo, a.encoder, a.emb_root, a.dup_threshold, a.clean_q, a.n_max,
                       dup_features=a.dup_features, dup_min_emb=a.dup_min_emb)
     ids = ctx.ids
-    out = Path(a.repo) / "results" / f"{a.encoder}_k{a.k}"
     out.mkdir(parents=True, exist_ok=True)
     print(f"repository {a.repo}: {len(ids)} datasets, k = {a.k}, "
           f"{math.comb(len(ids), a.k)} combinations")
@@ -113,8 +129,9 @@ def main():
     scorer = Scorer(ctx, seeds=range(a.seeds), dedupe=True)
 
     sel = {}
-    print("one-shot ...");      sel["one_shot"] = one_shot(ids, a.k, scorer)
-    print("greedy ...");        sel["greedy"] = greedy(ids, a.k, scorer)
+    if not a.only_mmr:
+        print("one-shot ...");      sel["one_shot"] = one_shot(ids, a.k, scorer)
+        print("greedy ...");        sel["greedy"] = greedy(ids, a.k, scorer)
     sims, sim_secs, sim_calls = {}, {}, {}
     if "overlap" in a.mmr_similarity:
         t_s = time.perf_counter()
@@ -144,25 +161,26 @@ def main():
                             setup_calls=single_calls + sim_calls[sname],
                             setup_seconds=single_secs + sim_secs[sname])
             sel[name]["similarity"] = sname
-    print("dedup+one-shot ..."); sel["dedup_oneshot"] = dedup_oneshot(ids, a.k, scorer, overlap,
-                                                                      a.dedup_theta)
     rows = []
-    if not a.no_exhaustive:
-        print("exhaustive ...")
-        ex = exhaustive(ids, a.k, scorer, a.workers)
-        rows = ex.pop("all")
-        sel["exhaustive"] = ex
-        if not a.no_dedupe_ablation:
-            print("exhaustive without duplicate merging (ablation) ...")
-            plain = Scorer(ctx, seeds=range(a.seeds), dedupe=False)
-            ex2 = exhaustive(ids, a.k, plain, a.workers)
-            plain_scores = {tuple(r["combo"]): r["score"] for r in ex2.pop("all")}
-            sel["exhaustive_no_dedupe"] = ex2
-            for r in rows:
-                r["score_no_dedupe"] = plain_scores[tuple(r["combo"])]
+    if not a.only_mmr:
+        print("dedup+one-shot ..."); sel["dedup_oneshot"] = dedup_oneshot(ids, a.k, scorer, overlap,
+                                                                          a.dedup_theta)
+        if not a.no_exhaustive:
+            print("exhaustive ...")
+            ex = exhaustive(ids, a.k, scorer, a.workers)
+            rows = ex.pop("all")
+            sel["exhaustive"] = ex
+            if not a.no_dedupe_ablation:
+                print("exhaustive without duplicate merging (ablation) ...")
+                plain = Scorer(ctx, seeds=range(a.seeds), dedupe=False)
+                ex2 = exhaustive(ids, a.k, plain, a.workers)
+                plain_scores = {tuple(r["combo"]): r["score"] for r in ex2.pop("all")}
+                sel["exhaustive_no_dedupe"] = ex2
+                for r in rows:
+                    r["score_no_dedupe"] = plain_scores[tuple(r["combo"])]
 
-    draws = random_draws(ids, a.k)
-    sel["random"] = {"draws": draws}
+        draws = random_draws(ids, a.k)
+        sel["random"] = {"draws": draws}
 
     for name, r in sel.items():
         if "chosen" in r:
@@ -182,21 +200,34 @@ def main():
                            + [f"{v:.5f}" for v in r["per_seed"]]
                            + ([f"{r['score_no_dedupe']:.5f}"] if "score_no_dedupe" in r else []))
 
-    meta = {"repo": str(a.repo), "encoder": a.encoder, "k": a.k, "seeds": a.seeds,
-            "dup_features": a.dup_features, "dup_min_emb": a.dup_min_emb,
-            "dup_threshold": a.dup_threshold, "clean_q": a.clean_q, "n_max": a.n_max,
-            "clean_threshold": ctx.reference()["threshold"],
-            "detected_overlap": {d: {e: round(float(overlap[i, j]), 4)
-                                     for j, e in enumerate(ids) if overlap[i, j] > 0}
-                                 for i, d in enumerate(ids)},
-            "single_scores": {d: scorer([d]) for d in ids},
-            "mmr_similarity": {k: [[round(float(v), 4) for v in row] for row in S]
-                               for k, S in sims.items()},
-            "seconds_total": round(time.perf_counter() - t0, 1)}
-    (out / "selections.json").write_text(json.dumps({"meta": meta, "selectors": sel}, indent=2,
-                                                    default=float))
-    dc = dedupe_check(ctx)
-    (out / "dedupe_check.json").write_text(json.dumps(dc, indent=2))
+    if a.only_mmr:
+        selectors = {k: v for k, v in existing["selectors"].items()
+                     if k != "mmr" and not k.startswith("mmr_")}
+        selectors.update(sel)
+        existing["selectors"] = selectors
+        existing["meta"]["mmr_similarity"] = {
+            k: [[round(float(v), 4) for v in row] for row in S] for k, S in sims.items()
+        }
+        sel_path.write_text(json.dumps(existing, indent=2, default=float))
+        sel = selectors
+        total_secs = round(time.perf_counter() - t0, 1)
+    else:
+        meta = {"repo": str(a.repo), "encoder": a.encoder, "k": a.k, "seeds": a.seeds,
+                "dup_features": a.dup_features, "dup_min_emb": a.dup_min_emb,
+                "dup_threshold": a.dup_threshold, "clean_q": a.clean_q, "n_max": a.n_max,
+                "clean_threshold": ctx.reference()["threshold"],
+                "detected_overlap": {d: {e: round(float(overlap[i, j]), 4)
+                                         for j, e in enumerate(ids) if overlap[i, j] > 0}
+                                     for i, d in enumerate(ids)},
+                "single_scores": {d: scorer([d]) for d in ids},
+                "mmr_similarity": {k: [[round(float(v), 4) for v in row] for row in S]
+                                   for k, S in sims.items()},
+                "seconds_total": round(time.perf_counter() - t0, 1)}
+        sel_path.write_text(json.dumps({"meta": meta, "selectors": sel}, indent=2,
+                                       default=float))
+        dc = dedupe_check(ctx)
+        (out / "dedupe_check.json").write_text(json.dumps(dc, indent=2))
+        total_secs = meta["seconds_total"]
 
     print(f"\n{'selector':21s} {'chosen':36s} {'score':>9s} {'calls':>6s} {'secs':>7s}  cleaning")
     for name, r in sel.items():
@@ -206,12 +237,13 @@ def main():
         print(f"{name:21s} {'+'.join(r['chosen']):36s} {r['score']:9.4f} {r['calls']:6d} "
               f"{r['seconds']:7.1f}  -{c['removed_duplicates']} dup, -{c['removed_costly']} costly "
               f"({c['n_in']} -> {c['n_out']})")
-    print(f"\nduplicate detection vs truth ({dc['true_pairs']} true cross-dataset pairs; "
-          f"features: {a.dup_features}; current threshold {a.dup_threshold}):")
-    for r in dc["by_threshold"]:
-        print(f"  cosine >= {r['threshold']:.2f}: {r['detected']:7d} detected, "
-              f"precision {r['precision']:.3f}, recall {r['recall']:.3f}")
-    print(f"\nsaved to {out}  ({meta['seconds_total']} s)")
+    if not a.only_mmr:
+        print(f"\nduplicate detection vs truth ({dc['true_pairs']} true cross-dataset pairs; "
+              f"features: {a.dup_features}; current threshold {a.dup_threshold}):")
+        for r in dc["by_threshold"]:
+            print(f"  cosine >= {r['threshold']:.2f}: {r['detected']:7d} detected, "
+                  f"precision {r['precision']:.3f}, recall {r['recall']:.3f}")
+    print(f"\nsaved to {out}  ({total_secs} s)")
 
 
 if __name__ == "__main__":
