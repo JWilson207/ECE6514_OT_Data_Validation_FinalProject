@@ -1,9 +1,10 @@
 {
-  "encoder": "dinov2_vits14",
-  "threshold": 0.95,
+  "features": "pixels",
+  "encoder": null,
+  "threshold": 0.98,
   "sources": {
     "cifar": {
-      "removed": 190,
+      "removed": 39,
       "checked": 45000
     },
     "mnist": {

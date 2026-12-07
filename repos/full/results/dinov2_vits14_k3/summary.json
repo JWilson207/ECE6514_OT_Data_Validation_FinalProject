@@ -262,21 +262,5 @@
       "calls": "",
       "seconds": ""
     }
-  ],
-  "beta": [
-    {
-      "beta": 0.0,
-      "spearman_raw": -0.6509202768579705,
-      "spearman_clean": -0.743266548463789,
-      "top": "c1+c2+c3",
-      "top_acc": 0.8715
-    },
-    {
-      "beta": 2.0,
-      "spearman_raw": -0.6532587938099648,
-      "spearman_clean": -0.7480247274291346,
-      "top": "c1+c2+c3",
-      "top_acc": 0.8715
-    }
   ]
 }

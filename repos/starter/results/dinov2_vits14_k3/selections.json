@@ -9,85 +9,83 @@
     "dup_threshold": 0.98,
     "clean_q": 0.95,
     "n_max": 3000,
-    "clean_threshold": 49.93200845393224,
+    "clean_threshold": 49.94396268872912,
     "detected_overlap": {
       "c1": {
-        "c2": 0.0006,
-        "ov40_c1": 0.4004,
-        "noisy40": 0.0002,
-        "noisy9": 0.0008
+        "c2": 0.0002,
+        "ov40_c1": 0.3998,
+        "noisy40": 0.0008,
+        "noisy9": 0.0006
       },
       "c2": {
-        "c1": 0.0006,
-        "ov40_c1": 0.0002,
-        "noisy9": 0.0006
+        "c1": 0.0002,
+        "noisy40": 0.0006,
+        "noisy9": 0.0004
       },
       "ov40_c1": {
-        "c1": 0.4002,
-        "c2": 0.0004,
-        "noisy40": 0.0002,
-        "noisy9": 0.0006
+        "c1": 0.3998,
+        "noisy9": 0.0002
       },
       "noisy40": {
-        "c1": 0.0002,
-        "ov40_c1": 0.0002,
-        "noisy9": 0.0006
-      },
-      "noisy9": {
         "c1": 0.0008,
         "c2": 0.0006,
-        "ov40_c1": 0.0006,
-        "noisy40": 0.0006
+        "noisy9": 0.0002
+      },
+      "noisy9": {
+        "c1": 0.0006,
+        "c2": 0.0004,
+        "ov40_c1": 0.0002,
+        "noisy40": 0.0002
       },
       "mnist": {}
     },
     "single_scores": {
-      "c1": 81.17800249047664,
-      "c2": 81.1754721518317,
-      "ov40_c1": 84.70399040870511,
-      "noisy40": 86.85210600786574,
-      "noisy9": 82.13523554390162,
-      "mnist": 124.77644311186502
+      "c1": 81.13426797604595,
+      "c2": 81.05645887667093,
+      "ov40_c1": 84.78899775538478,
+      "noisy40": 86.93508461069506,
+      "noisy9": 81.95714577329268,
+      "mnist": 124.77635860930893
     },
     "mmr_similarity": {
       "overlap": [
         [
           0.0,
-          0.0006,
-          0.4004,
           0.0002,
+          0.3998,
           0.0008,
+          0.0006,
           0.0
         ],
         [
-          0.0006,
+          0.0002,
           0.0,
+          0.0,
+          0.0006,
           0.0004,
-          0.0,
-          0.0006,
           0.0
         ],
         [
-          0.4004,
-          0.0004,
+          0.3998,
+          0.0,
+          0.0,
           0.0,
           0.0002,
-          0.0006,
-          0.0
-        ],
-        [
-          0.0002,
-          0.0,
-          0.0002,
-          0.0,
-          0.0006,
           0.0
         ],
         [
           0.0008,
           0.0006,
+          0.0,
+          0.0,
+          0.0002,
+          0.0
+        ],
+        [
           0.0006,
-          0.0006,
+          0.0004,
+          0.0002,
+          0.0002,
           0.0,
           0.0
         ],
@@ -99,9 +97,59 @@
           0.0,
           0.0
         ]
+      ],
+      "ot": [
+        [
+          1.0,
+          0.743,
+          1.0,
+          0.0,
+          0.6192,
+          0.0
+        ],
+        [
+          0.743,
+          1.0,
+          0.3018,
+          0.0,
+          0.5682,
+          0.0
+        ],
+        [
+          1.0,
+          0.3018,
+          1.0,
+          0.0,
+          0.2658,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0609,
+          0.0
+        ],
+        [
+          0.6192,
+          0.5682,
+          0.2658,
+          0.0609,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
       ]
     },
-    "seconds_total": 367.3
+    "seconds_total": 758.9
   },
   "selectors": {
     "one_shot": {
@@ -110,40 +158,40 @@
         "c1",
         "noisy9"
       ],
-      "score": 81.47441177136392,
+      "score": 81.36365843346415,
       "calls": 7,
-      "seconds": 51.22,
+      "seconds": 158.04,
       "ranking": [
         [
           "c2",
-          81.1754721518317
+          81.05645887667093
         ],
         [
           "c1",
-          81.17800249047664
+          81.13426797604595
         ],
         [
           "noisy9",
-          82.13523554390162
+          81.95714577329268
         ],
         [
           "ov40_c1",
-          84.70399040870511
+          84.78899775538478
         ],
         [
           "noisy40",
-          86.85210600786574
+          86.93508461069506
         ],
         [
           "mnist",
-          124.77644311186502
+          124.77635860930893
         ]
       ],
       "cleaning": {
         "n_in": 15000,
-        "removed_duplicates": 16,
-        "removed_costly": 1315,
-        "n_out": 13669
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
       }
     },
     "greedy": {
@@ -152,61 +200,292 @@
         "c1",
         "noisy9"
       ],
-      "score": 81.47441177136392,
+      "score": 81.36365843346415,
       "calls": 8,
-      "seconds": 55.35,
+      "seconds": 166.19,
       "trace": [
         {
           "added": "c2",
-          "score": 81.1754721518317
+          "score": 81.05645887667093
         },
         {
           "added": "c1",
-          "score": 81.1906299235377
+          "score": 81.17426883598618
         },
         {
           "added": "noisy9",
-          "score": 81.47441177136392
+          "score": 81.36365843346415
         }
       ],
       "cleaning": {
         "n_in": 15000,
-        "removed_duplicates": 16,
-        "removed_costly": 1315,
-        "n_out": 13669
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
       }
     },
-    "mmr": {
+    "mmr_overlap_x0.1": {
       "chosen": [
         "c2",
         "c1",
         "noisy9"
       ],
-      "score": 81.47441177136392,
-      "calls": 0,
-      "seconds": 0.0,
-      "lam": 43.60097096003332,
-      "lam_mult": 1.0,
+      "score": 81.36365843346415,
+      "calls": 7,
+      "seconds": 170.89,
+      "lam": 0.5058575471509855,
+      "lam_mult": 0.10000000000000002,
       "trace": [
         {
           "added": "c2",
-          "value": 81.1754721518317
+          "value": 81.05645887667093
         },
         {
           "added": "c1",
-          "value": 81.20416307305267
+          "value": 81.13436914755538
         },
         {
           "added": "noisy9",
-          "value": 82.17011632066964
+          "value": 81.95744928782096
         }
       ],
       "similarity": "overlap",
       "cleaning": {
         "n_in": 15000,
-        "removed_duplicates": 16,
-        "removed_costly": 1315,
-        "n_out": 13669
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
+      }
+    },
+    "mmr_overlap_x0.25": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.36365843346415,
+      "calls": 6,
+      "seconds": 147.89,
+      "lam": 1.2646438678774636,
+      "lam_mult": 0.25,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.05645887667093
+        },
+        {
+          "added": "c1",
+          "value": 81.13452090481952
+        },
+        {
+          "added": "noisy9",
+          "value": 81.95790455961341
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
+      }
+    },
+    "mmr_overlap_x0.5": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.36365843346415,
+      "calls": 6,
+      "seconds": 147.89,
+      "lam": 2.5292877357549273,
+      "lam_mult": 0.5,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.05645887667093
+        },
+        {
+          "added": "c1",
+          "value": 81.1347738335931
+        },
+        {
+          "added": "noisy9",
+          "value": 81.95866334593413
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
+      }
+    },
+    "mmr_overlap_x1": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.36365843346415,
+      "calls": 6,
+      "seconds": 147.89,
+      "lam": 5.0585754715098545,
+      "lam_mult": 1.0,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.05645887667093
+        },
+        {
+          "added": "c1",
+          "value": 81.13527969114025
+        },
+        {
+          "added": "noisy9",
+          "value": 81.96018091857559
+        }
+      ],
+      "similarity": "overlap",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
+      }
+    },
+    "mmr_ot_x0.1": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.36365843346415,
+      "calls": 21,
+      "seconds": 298.09,
+      "lam": 0.5058575471509855,
+      "lam_mult": 0.10000000000000002,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.05645887667093
+        },
+        {
+          "added": "c1",
+          "value": 81.51011943727798
+        },
+        {
+          "added": "noisy9",
+          "value": 82.27036962231456
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
+      }
+    },
+    "mmr_ot_x0.25": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.36365843346415,
+      "calls": 21,
+      "seconds": 298.09,
+      "lam": 1.2646438678774636,
+      "lam_mult": 0.25,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.05645887667093
+        },
+        {
+          "added": "c1",
+          "value": 82.07389662912603
+        },
+        {
+          "added": "noisy9",
+          "value": 82.74020539584737
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
+      }
+    },
+    "mmr_ot_x0.5": {
+      "chosen": [
+        "c2",
+        "c1",
+        "noisy9"
+      ],
+      "score": 81.36365843346415,
+      "calls": 21,
+      "seconds": 298.09,
+      "lam": 2.5292877357549273,
+      "lam_mult": 0.5,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.05645887667093
+        },
+        {
+          "added": "c1",
+          "value": 83.0135252822061
+        },
+        {
+          "added": "noisy9",
+          "value": 83.52326501840207
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
+      }
+    },
+    "mmr_ot_x1": {
+      "chosen": [
+        "c2",
+        "noisy9",
+        "c1"
+      ],
+      "score": 81.36365843346415,
+      "calls": 21,
+      "seconds": 298.09,
+      "lam": 5.0585754715098545,
+      "lam_mult": 1.0,
+      "trace": [
+        {
+          "added": "c2",
+          "value": 81.05645887667093
+        },
+        {
+          "added": "noisy9",
+          "value": 84.83152027876345
+        },
+        {
+          "added": "c1",
+          "value": 84.89278258836625
+        }
+      ],
+      "similarity": "ot",
+      "cleaning": {
+        "n_in": 15000,
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
       }
     },
     "dedup_oneshot": {
@@ -215,48 +494,16 @@
         "c1",
         "noisy9"
       ],
-      "score": 81.47441177136392,
+      "score": 81.36365843346415,
       "calls": 0,
       "seconds": 0.0,
       "theta": 0.5,
       "dropped": [],
       "cleaning": {
         "n_in": 15000,
-        "removed_duplicates": 16,
-        "removed_costly": 1315,
-        "n_out": 13669
-      }
-    },
-    "exhaustive": {
-      "chosen": [
-        "c1",
-        "c2",
-        "noisy9"
-      ],
-      "score": 81.47441177136392,
-      "calls": 16,
-      "seconds": 111.77,
-      "cleaning": {
-        "n_in": 15000,
-        "removed_duplicates": 16,
-        "removed_costly": 1315,
-        "n_out": 13669
-      }
-    },
-    "exhaustive_no_dedupe": {
-      "chosen": [
-        "c1",
-        "c2",
-        "noisy9"
-      ],
-      "score": 81.55448522438257,
-      "calls": 20,
-      "seconds": 147.66,
-      "cleaning": {
-        "n_in": 15000,
-        "removed_duplicates": 16,
-        "removed_costly": 1315,
-        "n_out": 13669
+        "removed_duplicates": 10,
+        "removed_costly": 1265,
+        "n_out": 13725
       }
     },
     "random": {
