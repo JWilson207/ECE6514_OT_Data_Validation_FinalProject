@@ -46,20 +46,22 @@ class Scorer:
         return float(np.mean(self.per_seed(combo)))
 
 
-def _result(chosen, scorer, t0, calls0, **extra):
+def _result(chosen, scorer, t0, calls0, setup_calls=0, setup_seconds=0.0, **extra):
+    calls = (scorer.calls - calls0) + setup_calls
+    seconds = round((time.perf_counter() - t0) + setup_seconds, 2)
     return {"chosen": list(chosen), "score": scorer(chosen),
-            "calls": scorer.calls - calls0, "seconds": round(time.perf_counter() - t0, 2),
-            **extra}
+            "calls": calls, "seconds": seconds, **extra}
 
 
-def one_shot(ids, k, scorer):
+def one_shot(ids, k, scorer, setup_calls: int = 0, setup_seconds: float = 0.0):
     t0, c0 = time.perf_counter(), scorer.calls
     ranked = sorted(ids, key=lambda d: scorer([d]))
     return _result(ranked[:k], scorer, t0, c0,
+                   setup_calls=setup_calls, setup_seconds=setup_seconds,
                    ranking=[(d, scorer([d])) for d in ranked])
 
 
-def greedy(ids, k, scorer):
+def greedy(ids, k, scorer, setup_calls: int = 0, setup_seconds: float = 0.0):
     t0, c0 = time.perf_counter(), scorer.calls
     chosen, trace = [], []
     for _ in range(k):
@@ -68,7 +70,8 @@ def greedy(ids, k, scorer):
         best = min(scores, key=scores.get)
         chosen.append(best)
         trace.append({"added": best, "score": scores[best]})
-    return _result(chosen, scorer, t0, c0, trace=trace)
+    return _result(chosen, scorer, t0, c0,
+                   setup_calls=setup_calls, setup_seconds=setup_seconds, trace=trace)
 
 
 def mmr(ids, k, scorer, similarity: np.ndarray, lam: float | None = None,
@@ -102,11 +105,9 @@ def mmr(ids, k, scorer, similarity: np.ndarray, lam: float | None = None,
         best = min((d for d in ids if d not in chosen), key=val)
         trace.append({"added": best, "value": val(best)})
         chosen.append(best)
-    res = _result(chosen, scorer, t0, c0, lam=lam,
-                  lam_mult=lam / spread if spread else None, trace=trace)
-    res["calls"] += setup_calls
-    res["seconds"] = round(res["seconds"] + setup_seconds, 2)
-    return res
+    return _result(chosen, scorer, t0, c0,
+                   setup_calls=setup_calls, setup_seconds=setup_seconds,
+                   lam=lam, lam_mult=lam / spread if spread else None, trace=trace)
 
 
 def overlap_similarity(overlap: np.ndarray) -> np.ndarray:
@@ -140,7 +141,8 @@ def ot_similarity(ctx, ids, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
     return S, D
 
 
-def dedup_oneshot(ids, k, scorer, overlap: np.ndarray, theta: float = 0.5):
+def dedup_oneshot(ids, k, scorer, overlap: np.ndarray, theta: float = 0.5,
+                  setup_calls: int = 0, setup_seconds: float = 0.0):
     t0, c0 = time.perf_counter(), scorer.calls
     pos = {d: i for i, d in enumerate(ids)}
     ranked = sorted(ids, key=lambda d: scorer([d]))
@@ -149,7 +151,9 @@ def dedup_oneshot(ids, k, scorer, overlap: np.ndarray, theta: float = 0.5):
         if all(max(overlap[pos[d], pos[c]], overlap[pos[c], pos[d]]) <= theta for c in kept):
             kept.append(d)
     chosen = (kept + [d for d in ranked if d not in kept])[:k]   # pad if too few survive
-    return _result(chosen, scorer, t0, c0, theta=theta, dropped=[d for d in ranked if d not in kept])
+    return _result(chosen, scorer, t0, c0,
+                   setup_calls=setup_calls, setup_seconds=setup_seconds,
+                   theta=theta, dropped=[d for d in ranked if d not in kept])
 
 
 def exhaustive(ids, k, scorer, workers: int = 1, log=print):

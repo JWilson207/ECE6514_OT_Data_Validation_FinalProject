@@ -95,16 +95,21 @@ def main():
                    help="skip scoring every combination without duplicate merging")
     p.add_argument("--only-mmr", action="store_true",
                    help="re-run only MMR selectors and update existing selections.json")
+    p.add_argument("--only-non-mmr", action="store_true",
+                   help="re-run only one_shot, greedy, and dedup_oneshot and update existing selections.json")
     p.add_argument("--workers", type=int, default=1, help="processes for exhaustive scoring")
     a = p.parse_args()
+
+    if a.only_mmr and a.only_non_mmr:
+        raise ValueError("cannot specify both --only-mmr and --only-non-mmr")
 
     t0 = time.perf_counter()
     out = Path(a.repo) / "results" / f"{a.encoder}_k{a.k}"
     sel_path = out / "selections.json"
     existing = None
-    if a.only_mmr:
+    if a.only_mmr or a.only_non_mmr:
         if not sel_path.exists():
-            raise FileNotFoundError(f"{sel_path} missing; run without --only-mmr first")
+            raise FileNotFoundError(f"{sel_path} missing; run without --only-mmr/--only-non-mmr first")
         existing = json.loads(sel_path.read_text())
         expected = {"encoder": a.encoder, "k": a.k, "seeds": a.seeds,
                     "dup_features": a.dup_features, "dup_min_emb": a.dup_min_emb,
@@ -130,41 +135,55 @@ def main():
 
     sel = {}
     if not a.only_mmr:
-        print("one-shot ...");      sel["one_shot"] = one_shot(ids, a.k, scorer)
-        print("greedy ...");        sel["greedy"] = greedy(ids, a.k, scorer)
-    sims, sim_secs, sim_calls = {}, {}, {}
-    if "overlap" in a.mmr_similarity:
-        t_s = time.perf_counter()
-        sims["overlap"] = overlap_similarity(overlap)
-        sim_secs["overlap"] = ov_secs + (time.perf_counter() - t_s)
-        sim_calls["overlap"] = 0
-    if "ot" in a.mmr_similarity:
-        print("dataset-to-dataset OT distances for MMR ...")
-        t_s = time.perf_counter()
-        sims["ot"], ot_dist = ot_similarity(ctx, ids)
-        sim_secs["ot"] = time.perf_counter() - t_s
-        sim_calls["ot"] = len(ids) * (len(ids) - 1) // 2
-    if sims:
-        mmr_scorer = Scorer(ctx, seeds=range(a.seeds), dedupe=True)
-        t_single = time.perf_counter()
-        c_single0 = mmr_scorer.calls
+        t_non_mmr = time.perf_counter()
+        c_non_mmr0 = scorer.calls
         for d in ids:
-            mmr_scorer([d])
-        single_secs = time.perf_counter() - t_single
-        single_calls = mmr_scorer.calls - c_single0
-    for sname, S in sims.items():
-        for lm in a.mmr_lambdas:
-            name = "mmr" if (sname == "overlap" and lm == 1.0 and len(sims) == 1
-                             and len(a.mmr_lambdas) == 1) else f"mmr_{sname}_x{lm:g}"
-            print(f"{name} ...")
-            sel[name] = mmr(ids, a.k, mmr_scorer, S, lam_mult=lm,
-                            setup_calls=single_calls + sim_calls[sname],
-                            setup_seconds=single_secs + sim_secs[sname])
-            sel[name]["similarity"] = sname
+            scorer([d])
+        non_mmr_single_secs = time.perf_counter() - t_non_mmr
+        non_mmr_single_calls = scorer.calls - c_non_mmr0
+        print("greedy ...");        sel["greedy"] = greedy(ids, a.k, scorer,
+                                                           setup_calls=non_mmr_single_calls,
+                                                           setup_seconds=non_mmr_single_secs)
+        print("one-shot ...");      sel["one_shot"] = one_shot(ids, a.k, scorer,
+                                                               setup_calls=non_mmr_single_calls,
+                                                               setup_seconds=non_mmr_single_secs)
+        print("dedup+one-shot ..."); sel["dedup_oneshot"] = dedup_oneshot(
+            ids, a.k, scorer, overlap, a.dedup_theta,
+            setup_calls=non_mmr_single_calls,
+            setup_seconds=non_mmr_single_secs + ov_secs)
+
+    sims, sim_secs, sim_calls = {}, {}, {}
+    if not a.only_non_mmr:
+        if "overlap" in a.mmr_similarity:
+            t_s = time.perf_counter()
+            sims["overlap"] = overlap_similarity(overlap)
+            sim_secs["overlap"] = ov_secs + (time.perf_counter() - t_s)
+            sim_calls["overlap"] = 0
+        if "ot" in a.mmr_similarity:
+            print("dataset-to-dataset OT distances for MMR ...")
+            t_s = time.perf_counter()
+            sims["ot"], ot_dist = ot_similarity(ctx, ids)
+            sim_secs["ot"] = time.perf_counter() - t_s
+            sim_calls["ot"] = len(ids) * (len(ids) - 1) // 2
+        if sims:
+            mmr_scorer = Scorer(ctx, seeds=range(a.seeds), dedupe=True)
+            t_single = time.perf_counter()
+            c_single0 = mmr_scorer.calls
+            for d in ids:
+                mmr_scorer([d])
+            single_secs = time.perf_counter() - t_single
+            single_calls = mmr_scorer.calls - c_single0
+        for sname, S in sims.items():
+            for lm in a.mmr_lambdas:
+                name = "mmr" if (sname == "overlap" and lm == 1.0 and len(sims) == 1
+                                 and len(a.mmr_lambdas) == 1) else f"mmr_{sname}_x{lm:g}"
+                print(f"{name} ...")
+                sel[name] = mmr(ids, a.k, mmr_scorer, S, lam_mult=lm,
+                                setup_calls=single_calls + sim_calls[sname],
+                                setup_seconds=single_secs + sim_secs[sname])
+                sel[name]["similarity"] = sname
     rows = []
-    if not a.only_mmr:
-        print("dedup+one-shot ..."); sel["dedup_oneshot"] = dedup_oneshot(ids, a.k, scorer, overlap,
-                                                                          a.dedup_theta)
+    if not a.only_mmr and not a.only_non_mmr:
         if not a.no_exhaustive:
             print("exhaustive ...")
             ex = exhaustive(ids, a.k, scorer, a.workers)
@@ -211,6 +230,12 @@ def main():
         sel_path.write_text(json.dumps(existing, indent=2, default=float))
         sel = selectors
         total_secs = round(time.perf_counter() - t0, 1)
+    elif a.only_non_mmr:
+        for k in ("one_shot", "greedy", "dedup_oneshot"):
+            existing["selectors"][k] = sel[k]
+        sel_path.write_text(json.dumps(existing, indent=2, default=float))
+        sel = existing["selectors"]
+        total_secs = round(time.perf_counter() - t0, 1)
     else:
         meta = {"repo": str(a.repo), "encoder": a.encoder, "k": a.k, "seeds": a.seeds,
                 "dup_features": a.dup_features, "dup_min_emb": a.dup_min_emb,
@@ -237,7 +262,7 @@ def main():
         print(f"{name:21s} {'+'.join(r['chosen']):36s} {r['score']:9.4f} {r['calls']:6d} "
               f"{r['seconds']:7.1f}  -{c['removed_duplicates']} dup, -{c['removed_costly']} costly "
               f"({c['n_in']} -> {c['n_out']})")
-    if not a.only_mmr:
+    if not a.only_mmr and not a.only_non_mmr:
         print(f"\nduplicate detection vs truth ({dc['true_pairs']} true cross-dataset pairs; "
               f"features: {a.dup_features}; current threshold {a.dup_threshold}):")
         for r in dc["by_threshold"]:

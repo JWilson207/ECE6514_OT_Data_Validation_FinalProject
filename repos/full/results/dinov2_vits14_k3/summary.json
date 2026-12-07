@@ -25,7 +25,7 @@
     {
       "selector": "one_shot",
       "pick": "c1+c2+c3",
-      "score": 81.26979763283565,
+      "score": 81.26954038739684,
       "acc_raw": 0.8715,
       "acc_clean": 0.8669333333333333,
       "clean_gain": -0.004566666666666719,
@@ -34,13 +34,13 @@
       "rank": 1.0,
       "redundancy": 0.0,
       "harmful": 0.0,
-      "calls": 13,
-      "seconds": 90.83
+      "calls": 12,
+      "seconds": 278.32
     },
     {
       "selector": "greedy",
       "pick": "c1+c2+c3",
-      "score": 81.26979763283565,
+      "score": 81.26954038739684,
       "acc_raw": 0.8715,
       "acc_clean": 0.8669333333333333,
       "clean_gain": -0.004566666666666719,
@@ -49,13 +49,13 @@
       "rank": 1.0,
       "redundancy": 0.0,
       "harmful": 0.0,
-      "calls": 20,
-      "seconds": 132.98
+      "calls": 33,
+      "seconds": 777.21
     },
     {
       "selector": "dedup_oneshot",
       "pick": "c1+c2+c3",
-      "score": 81.26979763283565,
+      "score": 81.26954038739684,
       "acc_raw": 0.8715,
       "acc_clean": 0.8669333333333333,
       "clean_gain": -0.004566666666666719,
@@ -64,8 +64,8 @@
       "rank": 1.0,
       "redundancy": 0.0,
       "harmful": 0.0,
-      "calls": 0,
-      "seconds": 0.0
+      "calls": 12,
+      "seconds": 278.33
     },
     {
       "selector": "exhaustive",
